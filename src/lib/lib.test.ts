@@ -61,6 +61,18 @@ describe('errores', () => {
     expect(errorMessage(problem(500, 'interno'), t)).toBe(t.common.unexpectedError);
     expect(errorMessage(problem(400), t)).toBe(t.common.unexpectedError);
     expect(errorMessage(new Error('x'), t)).toBe(t.common.unexpectedError);
+    expect(errorMessage(problem(403), t)).toBe(t.common.forbiddenAction);
+  });
+
+  it('distingue el rechazo del proveedor de identidad (502 con 403/401 del upstream)', () => {
+    const forbidden = problem(
+      502,
+      'Keycloak rechazó la operación (403): la cuenta de servicio no tiene los permisos necesarios',
+    );
+    const unauthorized = problem(502, 'Keycloak rechazó las credenciales de servicio (401)');
+    expect(errorMessage(forbidden, t)).toBe(t.common.idpForbidden);
+    expect(errorMessage(unauthorized, t)).toBe(t.common.idpUnauthorized);
+    expect(errorMessage(problem(502, 'Keycloak no disponible'), t)).toBe(t.common.unexpectedError);
   });
 });
 
