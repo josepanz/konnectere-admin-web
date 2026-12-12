@@ -1,0 +1,9 @@
+## 1.0.0 (2026-12-12)
+
+### Features
+
+* **api:** cliente tipado del admin-bff, i18n es/en y utilidades ([fcff4c9](https://github.com/josepanz/konnectere-admin-web/commit/fcff4c99ec294fd277611a563a186e9f4af95c63))
+* **audit:** auditoría con filtros y export CSV, configuración tipada con historial ([471d5f5](https://github.com/josepanz/konnectere-admin-web/commit/471d5f5c8951986e8b0825f2b0e4e761dbc459fa))
+* **module:** manifest adminModule, app dev standalone y build remote de Module Federation ([f228f0b](https://github.com/josepanz/konnectere-admin-web/commit/f228f0ba29ccdda7844c8098603d15c2909cab62))
+* **roles:** CRUD de roles, matriz rol por permiso y CRUD de permisos con validación de formato ([170e46e](https://github.com/josepanz/konnectere-admin-web/commit/170e46eb289db52c2951390dc610f035dc8ecdd5))
+* **users:** dashboard de módulos, listado de servidor y detalle de usuario con pestañas ([30c7afb](https://github.com/josepanz/konnectere-admin-web/commit/30c7afb11453b461f202d97d3d7bd2b47c631ed1))
