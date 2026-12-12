@@ -3,7 +3,7 @@
 [![CI](https://github.com/josepanz/konnectere-admin-web/actions/workflows/ci.yml/badge.svg)](https://github.com/josepanz/konnectere-admin-web/actions/workflows/ci.yml)
 [![Release](https://github.com/josepanz/konnectere-admin-web/actions/workflows/release.yml/badge.svg)](https://github.com/josepanz/konnectere-admin-web/actions/workflows/release.yml)
 
-Micro frontend de **administración** de Konnectere: dashboard de módulos, usuarios, roles (con matriz rol × permiso),
+Micro frontend de **administración** de Konnectere (módulo del shell): dashboard de módulos, usuarios, roles (con matriz rol × permiso),
 permisos, auditoría y configuración del sistema. Es un paquete npm (`@josepanz/konnectere-admin-web`, consumido como
 `@konnectere/admin-web`) que exporta un manifest `KonnectereModule`; habla con `konnectere-admin-bff`.
 
