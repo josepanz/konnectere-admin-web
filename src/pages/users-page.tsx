@@ -28,15 +28,8 @@ import { UserCreateDialog } from './user-create-dialog';
 const PAGE_SIZE = 20;
 const columnHelper = createDataTableColumns<UserSummary>();
 
-export function UsersPage() {
-  const t = useMessages();
-  const canWrite = usePermission('admin:users.write');
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'all' | UserStatus>('all');
-  const [creating, setCreating] = useState(false);
-  const q = useDebounce(search.trim(), 300);
-
-  const query = useInfiniteQuery<
+function useUsersQuery(q: string, status: 'all' | UserStatus) {
+  return useInfiniteQuery<
     Page<UserSummary>,
     Error,
     UserSummary[],
@@ -55,8 +48,11 @@ export function UsersPage() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     select: (data) => data.pages.flatMap((page) => page.items),
   });
+}
 
-  const columns = useMemo(
+function useUserColumns() {
+  const t = useMessages();
+  return useMemo(
     () =>
       columnHelper.columns([
         columnHelper.accessor((row) => userLabel(row), {
@@ -110,6 +106,18 @@ export function UsersPage() {
       ]),
     [t],
   );
+}
+
+export function UsersPage() {
+  const t = useMessages();
+  const canWrite = usePermission('admin:users.write');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<'all' | UserStatus>('all');
+  const [creating, setCreating] = useState(false);
+  const q = useDebounce(search.trim(), 300);
+
+  const query = useUsersQuery(q, status);
+  const columns = useUserColumns();
 
   return (
     <div className="flex flex-col gap-4 p-4">

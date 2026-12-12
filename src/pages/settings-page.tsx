@@ -33,7 +33,12 @@ import {
   Switch,
   Textarea,
 } from '@konnectere/ui';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -72,6 +77,45 @@ export function settingSchema(setting: Setting, t: Messages): z.ZodType<SettingV
   }
 }
 
+const show = (value: unknown) => (value === null || value === undefined ? '—' : String(value));
+
+function HistoryList({
+  history,
+}: {
+  history: Pick<
+    UseInfiniteQueryResult<SettingHistoryEntry[], Error>,
+    'isError' | 'data' | 'refetch'
+  >;
+}) {
+  const t = useMessages();
+  if (history.isError) {
+    return (
+      <ErrorState
+        title={t.common.loadError}
+        onRetry={() => void history.refetch()}
+        retryLabel={t.common.retry}
+      />
+    );
+  }
+  if (history.data && history.data.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t.settings.historyEmpty}</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-2 text-sm">
+      {(history.data ?? []).map((h) => (
+        <li key={h.id} className="rounded-md border border-border p-2">
+          <div>
+            {show(h.oldValue)} → <strong>{show(h.newValue)}</strong>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {t.settings.changedBy} {h.changedBy} · {formatDateTime(h.changedAt, currentLocaleTag())}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function HistoryDialog({ setting, onClose }: { setting: Setting | null; onClose: () => void }) {
   const t = useMessages();
   const key = setting?.key ?? '';
@@ -93,36 +137,13 @@ function HistoryDialog({ setting, onClose }: { setting: Setting | null; onClose:
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     select: (data) => data.pages.flatMap((p) => p.items),
   });
-  const show = (value: unknown) => (value === null || value === undefined ? '—' : String(value));
   return (
     <Dialog open={setting !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t.settings.historyTitle(key)}</DialogTitle>
         </DialogHeader>
-        {history.isError ? (
-          <ErrorState
-            title={t.common.loadError}
-            onRetry={() => void history.refetch()}
-            retryLabel={t.common.retry}
-          />
-        ) : history.data && history.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t.settings.historyEmpty}</p>
-        ) : (
-          <ul className="flex flex-col gap-2 text-sm">
-            {(history.data ?? []).map((h) => (
-              <li key={h.id} className="rounded-md border border-border p-2">
-                <div>
-                  {show(h.oldValue)} → <strong>{show(h.newValue)}</strong>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t.settings.changedBy} {h.changedBy} ·{' '}
-                  {formatDateTime(h.changedAt, currentLocaleTag())}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+        <HistoryList history={history} />
         <LoadMore
           visible={Boolean(history.hasNextPage)}
           loading={history.isFetchingNextPage}
@@ -130,6 +151,111 @@ function HistoryDialog({ setting, onClose }: { setting: Setting | null; onClose:
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface SettingControlProps {
+  setting: Setting;
+  value: SettingValue;
+  onChange: (v: SettingValue) => void;
+  canWrite: boolean;
+}
+
+function SettingControl({ setting, value, onChange, canWrite }: SettingControlProps) {
+  if (setting.type === 'boolean') {
+    return (
+      <Switch
+        checked={value === true}
+        onCheckedChange={onChange}
+        disabled={!canWrite}
+        aria-label={setting.key}
+      />
+    );
+  }
+  if (setting.type === 'enum') {
+    return (
+      <Select value={String(value)} onValueChange={onChange} disabled={!canWrite}>
+        <SelectTrigger aria-label={setting.key}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(setting.options ?? []).map((o) => (
+            <SelectItem key={o} value={o}>
+              {o}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+  if (setting.type === 'number') {
+    return (
+      <Input
+        type="number"
+        aria-label={setting.key}
+        value={String(value)}
+        disabled={!canWrite}
+        onChange={(e) => onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
+      />
+    );
+  }
+  if (setting.format === 'textarea') {
+    return (
+      <Textarea
+        aria-label={setting.key}
+        value={String(value)}
+        disabled={!canWrite}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  return (
+    <Input
+      aria-label={setting.key}
+      value={String(value)}
+      disabled={!canWrite}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+interface SettingFooterProps {
+  setting: Setting;
+  canWrite: boolean;
+  saving: boolean;
+  onHistory: (s: Setting) => void;
+  onReset: () => Promise<unknown>;
+}
+
+function SettingFooter({ setting, canWrite, saving, onHistory, onReset }: SettingFooterProps) {
+  const t = useMessages();
+  return (
+    <CardFooter className="gap-2">
+      {canWrite ? (
+        <Button type="submit" loading={saving}>
+          {t.common.save}
+        </Button>
+      ) : null}
+      <Button type="button" variant="outline" onClick={() => onHistory(setting)}>
+        {t.settings.history}
+      </Button>
+      {canWrite && !setting.isDefault ? (
+        <ConfirmDialog
+          trigger={
+            <Button type="button" variant="ghost">
+              {t.settings.reset}
+            </Button>
+          }
+          title={t.settings.confirmResetTitle}
+          description={t.settings.confirmReset(setting.key)}
+          confirmLabel={t.settings.reset}
+          cancelLabel={t.common.cancel}
+          onConfirm={async () => {
+            await onReset().catch(() => undefined);
+          }}
+        />
+      ) : null}
+    </CardFooter>
   );
 }
 
@@ -159,61 +285,6 @@ function SettingCard({
     invalidate: [keys.settings, keys.settingHistory(setting.key)],
   });
 
-  const control = (value: SettingValue, onChange: (v: SettingValue) => void) => {
-    if (setting.type === 'boolean') {
-      return (
-        <Switch
-          checked={value === true}
-          onCheckedChange={onChange}
-          disabled={!canWrite}
-          aria-label={setting.key}
-        />
-      );
-    }
-    if (setting.type === 'enum') {
-      return (
-        <Select value={String(value)} onValueChange={onChange} disabled={!canWrite}>
-          <SelectTrigger aria-label={setting.key}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(setting.options ?? []).map((o) => (
-              <SelectItem key={o} value={o}>
-                {o}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    }
-    if (setting.type === 'number') {
-      return (
-        <Input
-          type="number"
-          aria-label={setting.key}
-          value={String(value)}
-          disabled={!canWrite}
-          onChange={(e) => onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
-        />
-      );
-    }
-    return setting.format === 'textarea' ? (
-      <Textarea
-        aria-label={setting.key}
-        value={String(value)}
-        disabled={!canWrite}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    ) : (
-      <Input
-        aria-label={setting.key}
-        value={String(value)}
-        disabled={!canWrite}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  };
-
   return (
     <Card data-testid={`setting-${setting.key}`}>
       <Form {...form}>
@@ -234,7 +305,14 @@ function SettingCard({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="sr-only">{setting.key}</FormLabel>
-                  <FormControl>{control(field.value, field.onChange)}</FormControl>
+                  <FormControl>
+                    <SettingControl
+                      setting={setting}
+                      value={field.value}
+                      onChange={field.onChange}
+                      canWrite={canWrite}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -248,36 +326,49 @@ function SettingCard({
               </p>
             ) : null}
           </CardContent>
-          <CardFooter className="gap-2">
-            {canWrite ? (
-              <Button type="submit" loading={save.isPending}>
-                {t.common.save}
-              </Button>
-            ) : null}
-            <Button type="button" variant="outline" onClick={() => onHistory(setting)}>
-              {t.settings.history}
-            </Button>
-            {canWrite && !setting.isDefault ? (
-              <ConfirmDialog
-                trigger={
-                  <Button type="button" variant="ghost">
-                    {t.settings.reset}
-                  </Button>
-                }
-                title={t.settings.confirmResetTitle}
-                description={t.settings.confirmReset(setting.key)}
-                confirmLabel={t.settings.reset}
-                cancelLabel={t.common.cancel}
-                onConfirm={async () => {
-                  await reset.mutateAsync().catch(() => undefined);
-                }}
-              />
-            ) : null}
-          </CardFooter>
+          <SettingFooter
+            setting={setting}
+            canWrite={canWrite}
+            saving={save.isPending}
+            onHistory={onHistory}
+            onReset={() => reset.mutateAsync()}
+          />
         </form>
       </Form>
     </Card>
   );
+}
+
+interface SettingsBodyProps {
+  query: Pick<UseQueryResult<Setting[]>, 'isPending' | 'isError' | 'refetch'>;
+  groups: [string, Setting[]][];
+  canWrite: boolean;
+  onHistory: (s: Setting) => void;
+}
+
+function SettingsBody({ query, groups, canWrite, onHistory }: SettingsBodyProps) {
+  const t = useMessages();
+  if (query.isPending) return <Skeleton className="h-48" />;
+  if (query.isError) {
+    return (
+      <ErrorState
+        title={t.common.loadError}
+        onRetry={() => void query.refetch()}
+        retryLabel={t.common.retry}
+      />
+    );
+  }
+  if (groups.length === 0) return <EmptyState title={t.settings.empty} />;
+  return groups.map(([group, settings]) => (
+    <section key={group} className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">{t.settings.groups[group] ?? group}</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {settings.map((s) => (
+          <SettingCard key={s.key} setting={s} canWrite={canWrite} onHistory={onHistory} />
+        ))}
+      </div>
+    </section>
+  ));
 }
 
 export function SettingsPage() {
@@ -298,28 +389,7 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6 p-4">
       <PageHeader title={t.settings.title} description={t.settings.description} />
-      {query.isPending ? (
-        <Skeleton className="h-48" />
-      ) : query.isError ? (
-        <ErrorState
-          title={t.common.loadError}
-          onRetry={() => void query.refetch()}
-          retryLabel={t.common.retry}
-        />
-      ) : groups.length === 0 ? (
-        <EmptyState title={t.settings.empty} />
-      ) : (
-        groups.map(([group, settings]) => (
-          <section key={group} className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{t.settings.groups[group] ?? group}</h2>
-            <div className="grid gap-4 lg:grid-cols-2">
-              {settings.map((s) => (
-                <SettingCard key={s.key} setting={s} canWrite={canWrite} onHistory={setHistory} />
-              ))}
-            </div>
-          </section>
-        ))
-      )}
+      <SettingsBody query={query} groups={groups} canWrite={canWrite} onHistory={setHistory} />
       <HistoryDialog setting={history} onClose={() => setHistory(null)} />
     </div>
   );
