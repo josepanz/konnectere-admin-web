@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.0...v1.0.1) (2026-12-12)
+
+### Bug Fixes
+
+* **roles:** distingue el 403 del proveedor de identidad del 403 de permisos en la UI ([b3b7798](https://github.com/josepanz/konnectere-admin-web/commit/b3b7798f8c25c0623a36a653b6643173bf8bcb3c))
+
 ## [1.0.1-next.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.0...v1.0.1-next.1) (2026-12-12)
 
 ### Bug Fixes
