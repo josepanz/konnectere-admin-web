@@ -27,6 +27,11 @@ export const es = {
     loadError: 'No pudimos cargar los datos.',
     unexpectedError: 'No pudimos completar la operación. Intentá de nuevo.',
     notSupported: 'Esta operación no está disponible con el proveedor de identidad configurado.',
+    forbiddenAction: 'No tenés permiso para realizar esta acción.',
+    idpForbidden:
+      'El proveedor de identidad rechazó la operación (403): la cuenta de servicio del BFF no tiene los roles de administración necesarios (manage-realm / manage-clients).',
+    idpUnauthorized:
+      'El proveedor de identidad rechazó las credenciales de servicio del BFF (401). Revisá su configuración.',
     forbiddenTitle: 'Acceso denegado',
     forbiddenDescription: 'No tenés permisos para ver esta sección.',
   },
@@ -258,6 +263,11 @@ export const en: Messages = {
     loadError: 'We could not load the data.',
     unexpectedError: 'We could not complete the operation. Please try again.',
     notSupported: 'This operation is not available with the configured identity provider.',
+    forbiddenAction: 'You do not have permission to perform this action.',
+    idpForbidden:
+      'The identity provider rejected the operation (403): the BFF service account lacks the required admin roles (manage-realm / manage-clients).',
+    idpUnauthorized:
+      'The identity provider rejected the BFF service credentials (401). Check its configuration.',
     forbiddenTitle: 'Access denied',
     forbiddenDescription: 'You do not have permission to view this section.',
   },
