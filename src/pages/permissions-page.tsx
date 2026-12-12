@@ -22,7 +22,7 @@ import {
 } from '@konnectere/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { getAdminClient } from '../api/default-client';
 import { keys } from '../api/keys';
@@ -30,6 +30,64 @@ import type { Permission } from '../api/types';
 import { useAction } from '../hooks/use-action';
 import { useMessages } from '../i18n/i18n';
 import { isPermissionName } from '../lib/permission-format';
+
+type Values = { name: string; description: string };
+
+function usePermissionSave(editing: Permission | null, onDone: () => void) {
+  const t = useMessages();
+  return useAction(
+    (v: Values) =>
+      editing
+        ? getAdminClient().updatePermission(editing.id, {
+            name: v.name,
+            description: v.description || null,
+          })
+        : getAdminClient().createPermission({
+            name: v.name,
+            ...(v.description ? { description: v.description } : {}),
+          }),
+    {
+      success: editing ? t.common.saved : t.permissions.created,
+      invalidate: [keys.permissions, keys.roles],
+      onSuccess: onDone,
+    },
+  );
+}
+
+function PermissionFields({ form }: { form: UseFormReturn<Values> }) {
+  const t = useMessages();
+  return (
+    <>
+      <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.permissions.name}</FormLabel>
+            <FormControl>
+              <Input placeholder={t.permissions.namePlaceholder} {...field} />
+            </FormControl>
+            <FormDescription>{t.permissions.nameHelp}</FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="description"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.common.description}</FormLabel>
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </>
+  );
+}
 
 function PermissionDialog({
   permission,
@@ -53,7 +111,6 @@ function PermissionDialog({
       }),
     [t],
   );
-  type Values = z.infer<typeof schema>;
   const editing = permission !== null && permission !== 'new' ? permission : null;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -62,23 +119,7 @@ function PermissionDialog({
   useEffect(() => {
     if (open) form.reset({ name: editing?.name ?? '', description: editing?.description ?? '' });
   }, [open, editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = useAction(
-    (v: Values) =>
-      editing
-        ? getAdminClient().updatePermission(editing.id, {
-            name: v.name,
-            description: v.description || null,
-          })
-        : getAdminClient().createPermission({
-            name: v.name,
-            ...(v.description ? { description: v.description } : {}),
-          }),
-    {
-      success: editing ? t.common.saved : t.permissions.created,
-      invalidate: [keys.permissions, keys.roles],
-      onSuccess: () => onOpenChange(false),
-    },
-  );
+  const save = usePermissionSave(editing, () => onOpenChange(false));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -91,33 +132,7 @@ function PermissionDialog({
             onSubmit={form.handleSubmit((v) => save.mutate(v))}
             noValidate
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.permissions.name}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t.permissions.namePlaceholder} {...field} />
-                  </FormControl>
-                  <FormDescription>{t.permissions.nameHelp}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.common.description}</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <PermissionFields form={form} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t.common.cancel}
@@ -135,20 +150,13 @@ function PermissionDialog({
 
 const columnHelper = createDataTableColumns<Permission>();
 
-export function PermissionsPage() {
+function usePermissionColumns(
+  canWrite: boolean,
+  onEdit: (permission: Permission) => void,
+  onDelete: (permission: Permission) => void,
+) {
   const t = useMessages();
-  const canWrite = usePermission('admin:permissions.write');
-  const [dialog, setDialog] = useState<Permission | 'new' | null>(null);
-  const [toDelete, setToDelete] = useState<Permission | null>(null);
-  const query = useQuery({
-    queryKey: keys.permissions,
-    queryFn: () => getAdminClient().listPermissions(),
-  });
-  const remove = useAction((id: string) => getAdminClient().deletePermission(id), {
-    success: t.permissions.deleted,
-    invalidate: [keys.permissions, keys.roles],
-  });
-  const columns = useMemo(
+  return useMemo(
     () =>
       columnHelper.columns([
         columnHelper.accessor('name', {
@@ -169,18 +177,34 @@ export function PermissionsPage() {
           cell: (info) =>
             canWrite ? (
               <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setDialog(info.row.original)}>
+                <Button size="sm" variant="outline" onClick={() => onEdit(info.row.original)}>
                   {t.common.edit}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setToDelete(info.row.original)}>
+                <Button size="sm" variant="outline" onClick={() => onDelete(info.row.original)}>
                   {t.common.delete}
                 </Button>
               </span>
             ) : null,
         }),
       ]),
-    [t, canWrite],
+    [t, canWrite, onEdit, onDelete],
   );
+}
+
+export function PermissionsPage() {
+  const t = useMessages();
+  const canWrite = usePermission('admin:permissions.write');
+  const [dialog, setDialog] = useState<Permission | 'new' | null>(null);
+  const [toDelete, setToDelete] = useState<Permission | null>(null);
+  const query = useQuery({
+    queryKey: keys.permissions,
+    queryFn: () => getAdminClient().listPermissions(),
+  });
+  const remove = useAction((id: string) => getAdminClient().deletePermission(id), {
+    success: t.permissions.deleted,
+    invalidate: [keys.permissions, keys.roles],
+  });
+  const columns = usePermissionColumns(canWrite, setDialog, setToDelete);
 
   return (
     <div className="flex flex-col gap-4 p-4">

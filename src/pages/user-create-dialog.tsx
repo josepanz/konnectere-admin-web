@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from '@konnectere/ui';
 import { useMemo } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { getAdminClient } from '../api/default-client';
 import { keys } from '../api/keys';
@@ -52,6 +52,98 @@ function buildSchema(t: Messages) {
     });
 }
 
+type Values = z.infer<ReturnType<typeof buildSchema>>;
+
+function AccountFields({ form }: { form: UseFormReturn<Values> }) {
+  const t = useMessages();
+  return (
+    <>
+      <FormField
+        control={form.control}
+        name="mode"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.users.mode}</FormLabel>
+            <Select value={field.value} onValueChange={field.onChange}>
+              <FormControl>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                <SelectItem value="password">{t.users.modePassword}</SelectItem>
+                <SelectItem value="invite">{t.users.modeInvite}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="email"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.users.email}</FormLabel>
+            <FormControl>
+              <Input type="email" autoComplete="off" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="username"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.users.username}</FormLabel>
+            <FormControl>
+              <Input autoComplete="off" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="displayName"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.users.displayName}</FormLabel>
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+    </>
+  );
+}
+
+function CredentialField({ form }: { form: UseFormReturn<Values> }) {
+  const t = useMessages();
+  const mode = useWatch({ control: form.control, name: 'mode' });
+  if (mode !== 'password') {
+    return <p className="text-sm text-muted-foreground">{t.users.inviteHelp}</p>;
+  }
+  return (
+    <FormField
+      control={form.control}
+      name="password"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t.users.password}</FormLabel>
+          <FormControl>
+            <Input type="password" autoComplete="new-password" {...field} />
+          </FormControl>
+          <FormDescription>{t.users.passwordHelp}</FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 export function UserCreateDialog({
   open,
   onOpenChange,
@@ -61,12 +153,10 @@ export function UserCreateDialog({
 }) {
   const t = useMessages();
   const schema = useMemo(() => buildSchema(t), [t]);
-  type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { mode: 'password', email: '', username: '', displayName: '', password: '' },
   });
-  const mode = useWatch({ control: form.control, name: 'mode' });
   const create = useAction(
     (v: Values) =>
       getAdminClient().createUser({
@@ -99,82 +189,8 @@ export function UserCreateDialog({
             onSubmit={form.handleSubmit((v) => create.mutate(v))}
             noValidate
           >
-            <FormField
-              control={form.control}
-              name="mode"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.users.mode}</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="password">{t.users.modePassword}</SelectItem>
-                      <SelectItem value="invite">{t.users.modeInvite}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.users.email}</FormLabel>
-                  <FormControl>
-                    <Input type="email" autoComplete="off" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.users.username}</FormLabel>
-                  <FormControl>
-                    <Input autoComplete="off" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="displayName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.users.displayName}</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            {mode === 'password' ? (
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t.users.password}</FormLabel>
-                    <FormControl>
-                      <Input type="password" autoComplete="new-password" {...field} />
-                    </FormControl>
-                    <FormDescription>{t.users.passwordHelp}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">{t.users.inviteHelp}</p>
-            )}
+            <AccountFields form={form} />
+            <CredentialField form={form} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t.common.cancel}
