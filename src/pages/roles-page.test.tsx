@@ -90,6 +90,48 @@ describe('RolesPage', () => {
     await waitFor(() => expect(bff.calls).toContain('set-perms:r-1:p-2'));
   });
 
+  it('distingue el 403 del proveedor de identidad (502 del BFF) al crear un rol', async () => {
+    server.use(
+      http.post(`${BASE}/roles`, () =>
+        HttpResponse.json(
+          {
+            type: 'about:blank',
+            title: 'Bad Gateway',
+            status: 502,
+            detail:
+              'Keycloak rechazó la operación (403): la cuenta de servicio no tiene los permisos necesarios',
+          },
+          { status: 502, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<RolesPage />);
+    await user.click(await screen.findByRole('button', { name: 'Nuevo rol' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Nombre'), 'ventas');
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText(/manage-realm \/ manage-clients/)).toBeInTheDocument();
+  });
+
+  it('muestra el 403 del propio BFF al asignar permisos sin autorización efectiva', async () => {
+    server.use(
+      http.put(`${BASE}/roles/:id/permissions`, () =>
+        HttpResponse.json(
+          { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'Forbidden resource' },
+          { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<RolesPage />);
+    await user.click(await screen.findByRole('tab', { name: 'Matriz de permisos' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'crm:contacts.write en viewer' }));
+    expect(
+      await screen.findByText('No tenés permiso para realizar esta acción.'),
+    ).toBeInTheDocument();
+  });
+
   it('matriz vacía sin permisos', async () => {
     const user = userEvent.setup();
     bff.permissions = [];
