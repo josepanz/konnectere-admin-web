@@ -1,0 +1,126 @@
+import { defineModule, type KonnectereModule } from '@konnectere/contracts';
+import { RequireAuth, RequirePermission } from '@konnectere/auth-web';
+import type { ReactNode } from 'react';
+import { Navigate } from 'react-router';
+import { setModuleHttp } from './api/default-client';
+import { messagesFor, setLocale } from './i18n/i18n';
+import { ADMIN_BASE_PATH, adminPaths } from './lib/paths';
+import { AuditPage } from './pages/audit-page';
+import { DashboardPage } from './pages/dashboard-page';
+import { PermissionsPage } from './pages/permissions-page';
+import { RolesPage } from './pages/roles-page';
+import { SettingsPage } from './pages/settings-page';
+import { UserDetailPage } from './pages/user-detail-page';
+import { UsersPage } from './pages/users-page';
+
+const t = messagesFor('es');
+
+function guarded(permission: `admin:${string}.${string}`, page: ReactNode): ReactNode {
+  return (
+    <RequireAuth>
+      <RequirePermission permission={permission}>{page}</RequirePermission>
+    </RequireAuth>
+  );
+}
+
+/**
+ * Manifest `KonnectereModule` del MFE de administración.
+ * Rutas relativas a `basePath` (`/admin`): `dashboard`, `users`, `users/:id`, `roles`, `permissions`, `audit`,
+ * `settings` (todas privadas, cada una con su `RequirePermission`). Requiere `SessionProvider` de
+ * `@konnectere/auth-web` y `QueryClientProvider` en el host.
+ */
+export const adminModule: KonnectereModule = defineModule({
+  id: 'admin',
+  displayName: 'Administración',
+  version: __ADMIN_WEB_VERSION__,
+  basePath: ADMIN_BASE_PATH,
+  navigation: [
+    {
+      id: 'admin',
+      label: t.nav.admin,
+      path: adminPaths.dashboard,
+      icon: 'settings',
+      order: 800,
+      children: [
+        {
+          id: 'admin-dashboard',
+          label: t.nav.dashboard,
+          path: adminPaths.dashboard,
+          icon: 'dashboard',
+          order: 1,
+          permission: 'admin:system.read',
+        },
+        {
+          id: 'admin-users',
+          label: t.nav.users,
+          path: adminPaths.users,
+          icon: 'users',
+          order: 2,
+          permission: 'admin:users.read',
+        },
+        {
+          id: 'admin-roles',
+          label: t.nav.roles,
+          path: adminPaths.roles,
+          icon: 'shield',
+          order: 3,
+          permission: 'admin:roles.read',
+        },
+        {
+          id: 'admin-permissions',
+          label: t.nav.permissions,
+          path: adminPaths.permissions,
+          icon: 'key',
+          order: 4,
+          permission: 'admin:permissions.read',
+        },
+        {
+          id: 'admin-audit',
+          label: t.nav.audit,
+          path: adminPaths.audit,
+          icon: 'file-text',
+          order: 5,
+          permission: 'admin:audit.read',
+        },
+        {
+          id: 'admin-settings',
+          label: t.nav.settings,
+          path: adminPaths.settings,
+          icon: 'settings',
+          order: 6,
+          permission: ['admin:settings.read'],
+        },
+      ],
+    },
+  ],
+  routes: {
+    private: [
+      { index: true, element: <Navigate to="dashboard" replace /> },
+      { path: 'dashboard', element: guarded('admin:system.read', <DashboardPage />) },
+      { path: 'users', element: guarded('admin:users.read', <UsersPage />) },
+      { path: 'users/:id', element: guarded('admin:users.read', <UserDetailPage />) },
+      { path: 'roles', element: guarded('admin:roles.read', <RolesPage />) },
+      { path: 'permissions', element: guarded('admin:permissions.read', <PermissionsPage />) },
+      { path: 'audit', element: guarded('admin:audit.read', <AuditPage />) },
+      { path: 'settings', element: guarded('admin:settings.read', <SettingsPage />) },
+    ],
+  },
+  permissions: [
+    'admin:users.read',
+    'admin:users.write',
+    'admin:roles.read',
+    'admin:roles.write',
+    'admin:permissions.read',
+    'admin:permissions.write',
+    'admin:audit.read',
+    'admin:settings.read',
+    'admin:settings.write',
+    'admin:system.read',
+  ],
+  init(ctx) {
+    setModuleHttp(ctx.http);
+    setLocale(ctx.i18n?.locale);
+  },
+});
+
+export default adminModule;
