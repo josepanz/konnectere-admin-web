@@ -10,11 +10,72 @@ import {
   PageHeader,
   Skeleton,
 } from '@konnectere/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { getAdminClient } from '../api/default-client';
 import { keys } from '../api/keys';
+import type { ModuleStatus } from '../api/types';
 import { currentLocaleTag, useMessages } from '../i18n/i18n';
 import { formatDateTime } from '../lib/format';
+
+type ModulesQuery = UseQueryResult<ModuleStatus[]>;
+
+function ModuleCard({ module: m }: { module: ModuleStatus }) {
+  const t = useMessages();
+  return (
+    <Card data-testid={`module-${m.id}`}>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardTitle className="text-base">{m.id}</CardTitle>
+        <Badge variant={m.status === 'up' ? 'success' : 'destructive'}>
+          {m.status === 'up' ? t.dashboard.up : t.dashboard.down}
+        </Badge>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
+        {m.detail ? <p className="text-destructive">{m.detail}</p> : null}
+        <p>
+          {t.dashboard.version}: {m.version ?? '—'}
+        </p>
+        <p>
+          {t.dashboard.latency}: {m.latencyMs === null ? '—' : `${m.latencyMs} ms`}
+        </p>
+        <p>
+          {t.dashboard.checkedAt}: {formatDateTime(m.checkedAt, currentLocaleTag())}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ModulesBody({ modules }: { modules: ModulesQuery }) {
+  const t = useMessages();
+  if (modules.isPending) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-32" />
+        ))}
+      </div>
+    );
+  }
+  if (modules.isError) {
+    return (
+      <ErrorState
+        title={t.common.loadError}
+        onRetry={() => void modules.refetch()}
+        retryLabel={t.common.retry}
+      />
+    );
+  }
+  if (modules.data.length === 0) {
+    return <EmptyState title={t.dashboard.empty} description={t.dashboard.emptyDescription} />;
+  }
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {modules.data.map((m) => (
+        <ModuleCard key={m.id} module={m} />
+      ))}
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const t = useMessages();
@@ -49,46 +110,7 @@ export function DashboardPage() {
           </Button>
         }
       />
-      {modules.isPending ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-32" />
-          ))}
-        </div>
-      ) : modules.isError ? (
-        <ErrorState
-          title={t.common.loadError}
-          onRetry={() => void modules.refetch()}
-          retryLabel={t.common.retry}
-        />
-      ) : modules.data.length === 0 ? (
-        <EmptyState title={t.dashboard.empty} description={t.dashboard.emptyDescription} />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {modules.data.map((m) => (
-            <Card key={m.id} data-testid={`module-${m.id}`}>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="text-base">{m.id}</CardTitle>
-                <Badge variant={m.status === 'up' ? 'success' : 'destructive'}>
-                  {m.status === 'up' ? t.dashboard.up : t.dashboard.down}
-                </Badge>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {m.detail ? <p className="text-destructive">{m.detail}</p> : null}
-                <p>
-                  {t.dashboard.version}: {m.version ?? '—'}
-                </p>
-                <p>
-                  {t.dashboard.latency}: {m.latencyMs === null ? '—' : `${m.latencyMs} ms`}
-                </p>
-                <p>
-                  {t.dashboard.checkedAt}: {formatDateTime(m.checkedAt, currentLocaleTag())}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <ModulesBody modules={modules} />
     </div>
   );
 }

@@ -51,15 +51,9 @@ function toQuery(draft: Draft): Omit<AuditQuery, 'limit' | 'cursor'> {
   };
 }
 
-export function AuditPage() {
-  const t = useMessages();
+function useAuditEvents(filter: Omit<AuditQuery, 'limit' | 'cursor'>) {
   const client = getAdminClient();
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [applied, setApplied] = useState<Draft>(EMPTY);
-  const [selected, setSelected] = useState<AuditEvent | null>(null);
-  const filter = useMemo(() => toQuery(applied), [applied]);
-
-  const query = useInfiniteQuery<
+  return useInfiniteQuery<
     Page<AuditEvent>,
     Error,
     AuditEvent[],
@@ -77,8 +71,11 @@ export function AuditPage() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     select: (data) => data.pages.flatMap((p) => p.items),
   });
+}
 
-  const columns = useMemo(
+function useAuditColumns(onView: (event: AuditEvent) => void) {
+  const t = useMessages();
+  return useMemo(
     () =>
       columnHelper.columns([
         columnHelper.accessor((r) => formatDateTime(r.occurredAt, currentLocaleTag()), {
@@ -108,31 +105,136 @@ export function AuditPage() {
           id: 'detail',
           header: t.audit.detail,
           cell: (info) => (
-            <Button size="sm" variant="outline" onClick={() => setSelected(info.row.original)}>
+            <Button size="sm" variant="outline" onClick={() => onView(info.row.original)}>
               {t.common.view}
             </Button>
           ),
         }),
       ]),
-    [t, setSelected],
+    [t, onView],
   );
+}
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    setApplied(draft);
-  };
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  const field = (id: keyof Draft, label: string, type = 'text') => (
+interface TextFieldProps {
+  id: keyof Draft;
+  label: string;
+  type?: string;
+  value: string;
+  onChange: (patch: Partial<Draft>) => void;
+}
+
+function TextField({ id, label, type = 'text', value, onChange }: TextFieldProps) {
+  return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={`audit-${id}`}>{label}</Label>
       <Input
         id={`audit-${id}`}
         type={type}
-        value={draft[id]}
-        onChange={(e) => set({ [id]: e.target.value })}
+        value={value}
+        onChange={(e) => onChange({ [id]: e.target.value })}
       />
     </div>
   );
+}
+
+interface AuditFiltersProps {
+  draft: Draft;
+  onChange: (patch: Partial<Draft>) => void;
+  onApply: () => void;
+  onClear: () => void;
+}
+
+function AuditFilters({ draft, onChange, onApply, onClear }: AuditFiltersProps) {
+  const t = useMessages();
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    onApply();
+  };
+  return (
+    <form className="grid gap-3 md:grid-cols-3 xl:grid-cols-6" onSubmit={onSubmit}>
+      <TextField id="actor" label={t.audit.actor} value={draft.actor} onChange={onChange} />
+      <TextField id="module" label={t.audit.module} value={draft.module} onChange={onChange} />
+      <TextField id="action" label={t.audit.action} value={draft.action} onChange={onChange} />
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="audit-outcome">{t.audit.outcome}</Label>
+        <Select
+          value={draft.outcome}
+          onValueChange={(v) => onChange({ outcome: v as Draft['outcome'] })}
+        >
+          <SelectTrigger id="audit-outcome">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t.common.all}</SelectItem>
+            <SelectItem value="success">{t.audit.success}</SelectItem>
+            <SelectItem value="failure">{t.audit.failure}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <TextField
+        id="from"
+        label={t.audit.from}
+        type="datetime-local"
+        value={draft.from}
+        onChange={onChange}
+      />
+      <TextField
+        id="to"
+        label={t.audit.to}
+        type="datetime-local"
+        value={draft.to}
+        onChange={onChange}
+      />
+      <div className="flex gap-2 md:col-span-3 xl:col-span-6">
+        <Button type="submit">{t.audit.filter}</Button>
+        <Button type="button" variant="outline" onClick={onClear}>
+          {t.common.clear}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function AuditEventDialog({ event, onClose }: { event: AuditEvent | null; onClose: () => void }) {
+  const t = useMessages();
+  return (
+    <Dialog open={event !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{event?.action}</DialogTitle>
+        </DialogHeader>
+        {event ? (
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">{t.audit.source}</dt>
+            <dd>{event.source}</dd>
+            <dt className="text-muted-foreground">{t.audit.actor}</dt>
+            <dd>
+              {event.actor.userId} ({event.actor.provider})
+            </dd>
+            <dt className="text-muted-foreground">{t.audit.requestId}</dt>
+            <dd>{event.requestId ?? '—'}</dd>
+            <dt className="text-muted-foreground">{t.audit.metadata}</dt>
+            <dd>
+              <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">
+                {JSON.stringify(event.metadata ?? {}, null, 2)}
+              </pre>
+            </dd>
+          </dl>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function AuditPage() {
+  const t = useMessages();
+  const client = getAdminClient();
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [applied, setApplied] = useState<Draft>(EMPTY);
+  const [selected, setSelected] = useState<AuditEvent | null>(null);
+  const filter = useMemo(() => toQuery(applied), [applied]);
+  const query = useAuditEvents(filter);
+  const columns = useAuditColumns(setSelected);
 
   return (
     <div className="flex flex-col gap-4 p-4">
@@ -147,42 +249,15 @@ export function AuditPage() {
           </Button>
         }
       />
-      <form className="grid gap-3 md:grid-cols-3 xl:grid-cols-6" onSubmit={onSubmit}>
-        {field('actor', t.audit.actor)}
-        {field('module', t.audit.module)}
-        {field('action', t.audit.action)}
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="audit-outcome">{t.audit.outcome}</Label>
-          <Select
-            value={draft.outcome}
-            onValueChange={(v) => set({ outcome: v as Draft['outcome'] })}
-          >
-            <SelectTrigger id="audit-outcome">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t.common.all}</SelectItem>
-              <SelectItem value="success">{t.audit.success}</SelectItem>
-              <SelectItem value="failure">{t.audit.failure}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {field('from', t.audit.from, 'datetime-local')}
-        {field('to', t.audit.to, 'datetime-local')}
-        <div className="flex gap-2 md:col-span-3 xl:col-span-6">
-          <Button type="submit">{t.audit.filter}</Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setDraft(EMPTY);
-              setApplied(EMPTY);
-            }}
-          >
-            {t.common.clear}
-          </Button>
-        </div>
-      </form>
+      <AuditFilters
+        draft={draft}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+        onApply={() => setApplied(draft)}
+        onClear={() => {
+          setDraft(EMPTY);
+          setApplied(EMPTY);
+        }}
+      />
       <ListTable
         aria-label={t.audit.title}
         columns={columns}
@@ -198,31 +273,7 @@ export function AuditPage() {
         loading={query.isFetchingNextPage}
         onClick={() => void query.fetchNextPage()}
       />
-      <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selected?.action}</DialogTitle>
-          </DialogHeader>
-          {selected ? (
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">{t.audit.source}</dt>
-              <dd>{selected.source}</dd>
-              <dt className="text-muted-foreground">{t.audit.actor}</dt>
-              <dd>
-                {selected.actor.userId} ({selected.actor.provider})
-              </dd>
-              <dt className="text-muted-foreground">{t.audit.requestId}</dt>
-              <dd>{selected.requestId ?? '—'}</dd>
-              <dt className="text-muted-foreground">{t.audit.metadata}</dt>
-              <dd>
-                <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">
-                  {JSON.stringify(selected.metadata ?? {}, null, 2)}
-                </pre>
-              </dd>
-            </dl>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      <AuditEventDialog event={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }
