@@ -28,7 +28,7 @@ import {
 } from '@konnectere/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { getAdminClient } from '../api/default-client';
 import { keys } from '../api/keys';
@@ -39,6 +39,63 @@ import { useMessages } from '../i18n/i18n';
 import { groupByModule } from '../lib/group-permissions';
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+type Values = { name: string; description: string };
+
+function useRoleSave(editing: Role | null, onDone: () => void) {
+  const t = useMessages();
+  return useAction(
+    (v: Values) =>
+      editing
+        ? getAdminClient().updateRole(editing.id, {
+            name: v.name,
+            description: v.description || null,
+          })
+        : getAdminClient().createRole({
+            name: v.name,
+            ...(v.description ? { description: v.description } : {}),
+          }),
+    {
+      success: editing ? t.common.saved : t.roles.created,
+      invalidate: [keys.roles, keys.users],
+      onSuccess: onDone,
+    },
+  );
+}
+
+function RoleFields({ form }: { form: UseFormReturn<Values> }) {
+  const t = useMessages();
+  return (
+    <>
+      <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.common.name}</FormLabel>
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="description"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t.common.description}</FormLabel>
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </>
+  );
+}
 
 function RoleDialog({
   role,
@@ -63,7 +120,6 @@ function RoleDialog({
       }),
     [t],
   );
-  type Values = z.infer<typeof schema>;
   const editing = role !== null && role !== 'new' ? role : null;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -72,23 +128,7 @@ function RoleDialog({
   useEffect(() => {
     if (open) form.reset({ name: editing?.name ?? '', description: editing?.description ?? '' });
   }, [open, editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = useAction(
-    (v: Values) =>
-      editing
-        ? getAdminClient().updateRole(editing.id, {
-            name: v.name,
-            description: v.description || null,
-          })
-        : getAdminClient().createRole({
-            name: v.name,
-            ...(v.description ? { description: v.description } : {}),
-          }),
-    {
-      success: editing ? t.common.saved : t.roles.created,
-      invalidate: [keys.roles, keys.users],
-      onSuccess: () => onOpenChange(false),
-    },
-  );
+  const save = useRoleSave(editing, () => onOpenChange(false));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -101,32 +141,7 @@ function RoleDialog({
             onSubmit={form.handleSubmit((v) => save.mutate(v))}
             noValidate
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.common.name}</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t.common.description}</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <RoleFields form={form} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t.common.cancel}
@@ -298,11 +313,52 @@ function Matrix({
   );
 }
 
+interface RolesBodyProps {
+  roles: ReturnType<typeof useRolesQuery>;
+  permissions: Permission[];
+  canWrite: boolean;
+  canReadPermissions: boolean;
+}
+
+function useRolesQuery() {
+  return useQuery({ queryKey: keys.roles, queryFn: () => getAdminClient().listRoles() });
+}
+
+function RolesBody({ roles, permissions, canWrite, canReadPermissions }: RolesBodyProps) {
+  const t = useMessages();
+  if (roles.isPending) return <Skeleton className="h-48" />;
+  if (roles.isError) {
+    return (
+      <ErrorState
+        title={t.common.loadError}
+        onRetry={() => void roles.refetch()}
+        retryLabel={t.common.retry}
+      />
+    );
+  }
+  return (
+    <Tabs defaultValue="list">
+      <TabsList>
+        <TabsTrigger value="list">{t.roles.tabs.list}</TabsTrigger>
+        {canReadPermissions ? (
+          <TabsTrigger value="matrix">{t.roles.tabs.matrix}</TabsTrigger>
+        ) : null}
+      </TabsList>
+      <TabsContent value="list" className="pt-4">
+        <RolesTable roles={roles.data} canWrite={canWrite} />
+      </TabsContent>
+      <TabsContent value="matrix" className="pt-4">
+        <Matrix roles={roles.data} permissions={permissions} canWrite={canWrite} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
 export function RolesPage() {
   const t = useMessages();
   const canWrite = usePermission('admin:roles.write');
   const canReadPermissions = usePermission('admin:permissions.read');
-  const roles = useQuery({ queryKey: keys.roles, queryFn: () => getAdminClient().listRoles() });
+  const roles = useRolesQuery();
   const permissions = useQuery({
     queryKey: keys.permissions,
     queryFn: () => getAdminClient().listPermissions(),
@@ -312,30 +368,12 @@ export function RolesPage() {
   return (
     <div className="flex flex-col gap-4 p-4">
       <PageHeader title={t.roles.title} description={t.roles.description} />
-      {roles.isPending ? (
-        <Skeleton className="h-48" />
-      ) : roles.isError ? (
-        <ErrorState
-          title={t.common.loadError}
-          onRetry={() => void roles.refetch()}
-          retryLabel={t.common.retry}
-        />
-      ) : (
-        <Tabs defaultValue="list">
-          <TabsList>
-            <TabsTrigger value="list">{t.roles.tabs.list}</TabsTrigger>
-            {canReadPermissions ? (
-              <TabsTrigger value="matrix">{t.roles.tabs.matrix}</TabsTrigger>
-            ) : null}
-          </TabsList>
-          <TabsContent value="list" className="pt-4">
-            <RolesTable roles={roles.data} canWrite={canWrite} />
-          </TabsContent>
-          <TabsContent value="matrix" className="pt-4">
-            <Matrix roles={roles.data} permissions={permissions.data ?? []} canWrite={canWrite} />
-          </TabsContent>
-        </Tabs>
-      )}
+      <RolesBody
+        roles={roles}
+        permissions={permissions.data ?? []}
+        canWrite={canWrite}
+        canReadPermissions={canReadPermissions}
+      />
     </div>
   );
 }

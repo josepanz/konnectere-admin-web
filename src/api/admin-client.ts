@@ -81,6 +81,13 @@ export interface CreateAdminClientOptions {
 
 const enc = encodeURIComponent;
 
+/** Quita las barras finales sin regex (evita backtracking superlineal). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 /** Cliente tipado del BFF de administración. */
 export function createAdminClient(options: CreateAdminClientOptions = {}): AdminClient {
   const http =
@@ -142,7 +149,7 @@ export function createAdminClient(options: CreateAdminClientOptions = {}): Admin
         if (value !== undefined && value !== '') params.set(key, String(value));
       }
       const qs = params.toString();
-      const base = http.baseUrl.replace(/\/+$/, '');
+      const base = trimTrailingSlashes(http.baseUrl);
       return qs ? `${base}/audit-events/export.csv?${qs}` : `${base}/audit-events/export.csv`;
     },
 
