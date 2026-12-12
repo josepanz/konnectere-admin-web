@@ -1,3 +1,9 @@
+## [1.0.2-next.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.1...v1.0.2-next.1) (2026-12-12)
+
+### Bug Fixes
+
+* **admin-web:** refactor de páginas y diálogos por reglas de calidad y job security en CI ([dbbf5bb](https://github.com/josepanz/konnectere-admin-web/commit/dbbf5bbe9847718e168beb3b77fae04dfb4c233c))
+
 ## [1.0.2-beta.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.1...v1.0.2-beta.1) (2026-12-12)
 
 ### Bug Fixes
