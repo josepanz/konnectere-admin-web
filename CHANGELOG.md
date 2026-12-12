@@ -1,3 +1,17 @@
+## [1.0.3](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.2...v1.0.3) (2026-12-12)
+
+### Bug Fixes
+
+* **docs:** ajusta la descripción del módulo en el README [auto-merge] ([e9c736b](https://github.com/josepanz/konnectere-admin-web/commit/e9c736bb3400d5dee7c454cc1d676f61b17a7b14))
+* **docs:** precisa el alcance del módulo en el README [auto-merge] ([401c9a2](https://github.com/josepanz/konnectere-admin-web/commit/401c9a2ca7ce493cd6f2cd226b444485275cac28))
+
+## [1.0.3-next.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.2...v1.0.3-next.1) (2026-12-12)
+
+### Bug Fixes
+
+* **docs:** ajusta la descripción del módulo en el README [auto-merge] ([e9c736b](https://github.com/josepanz/konnectere-admin-web/commit/e9c736bb3400d5dee7c454cc1d676f61b17a7b14))
+* **docs:** precisa el alcance del módulo en el README [auto-merge] ([401c9a2](https://github.com/josepanz/konnectere-admin-web/commit/401c9a2ca7ce493cd6f2cd226b444485275cac28))
+
 ## [1.0.3-beta.2](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.3-beta.1...v1.0.3-beta.2) (2026-12-12)
 
 ### Bug Fixes
