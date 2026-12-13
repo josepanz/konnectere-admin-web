@@ -1,3 +1,11 @@
+## [1.1.0](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.4...v1.1.0) (2026-12-13)
+
+### Features
+
+* **i18n:** catálogos es/en en archivos separados y hook de columnas de eventos ([8473780](https://github.com/josepanz/konnectere-admin-web/commit/8473780bf4f6f9432be30a301ac7e7235a892c28))
+* **i18n:** I18nProvider y LocaleSwitcher en el entorno de desarrollo ([6599ac3](https://github.com/josepanz/konnectere-admin-web/commit/6599ac3bf64c5f7cb59d1f7aa521878b8082e6c4))
+* **i18n:** textos de admin en el namespace admin (es/en) sobre la i18n de ui ([e70bde6](https://github.com/josepanz/konnectere-admin-web/commit/e70bde65080b7591bc4d3e7c0caeb0dcf157f9d5))
+
 ## [1.1.0-next.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.4...v1.1.0-next.1) (2026-12-13)
 
 ### Features
