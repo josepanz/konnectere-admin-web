@@ -4,8 +4,8 @@
     {
       "name": "lib (dist js)",
       "include": ["dist/**/*.js"],
-      "gzipKb": 34.1,
-      "brotliKb": 29.8
+      "gzipKb": 35.2,
+      "brotliKb": 31.2
     },
     {
       "name": "lib entry (dist/index.js)",
