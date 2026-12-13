@@ -78,8 +78,8 @@ pnpm dev          # http://localhost:5173, proxy /api/admin -> 3002 y /api/auth 
 ```
 
 La app de `dev/` monta el módulo en un host mínimo con las pantallas de login de `@konnectere/auth-web`. Variables:
-`ADMIN_BFF_URL`, `AUTH_BFF_URL`. Usuarios demo del compose: `demo.admin` / `DevOnly-Admin-1234` (Keycloak,
-`platform:admin`) o un usuario local con los permisos `admin:*`.
+`ADMIN_BFF_URL`, `AUTH_BFF_URL`. Hay un usuario demo de DEV (`demo.admin`, Keycloak, `platform:admin`); su credencial está definida en el realm del
+compose (`compose/keycloak/konnectere-realm.json` en konnectere-platform) y no se repite aquí. También sirve un usuario local con los permisos `admin:*`.
 
 ## Module Federation (opcional)
 
@@ -94,6 +94,13 @@ default). Compartidos singleton: react, react-dom, react-router, `@tanstack/reac
 
 Los handlers MSW (`src/test/bff.ts`) reproducen el contrato real de `konnectere-admin-bff` (paginación por cursor,
 problem+json, 409/501).
+
+## Guía técnica
+
+- [Índice de la guía](docs/guide/README.md)
+- [Pantallas, rutas, permisos, endpoints y estados](docs/guide/pantallas.md)
+- [Configuración: runtime, build y desarrollo](docs/guide/configuracion.md)
+- [Implementación: dev, integración al shell, release y MFE nuevo](docs/guide/implementacion.md)
 
 ## Release
 
