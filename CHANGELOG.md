@@ -1,3 +1,27 @@
+## [1.2.0](https://github.com/josepanz/konnectere-admin-web/compare/v1.1.0...v1.2.0) (2026-12-13)
+
+### Features
+
+* **audit:** contrato local de /audit, cliente tipado y BFF simulado con MSW ([5cdf8cd](https://github.com/josepanz/konnectere-admin-web/commit/5cdf8cd10591f9d45d50618ad8f096d5169d0a7b))
+* **audit:** diff por campo (unificado y lado a lado) con JSON anidado, arrays y redactados ([00d70e4](https://github.com/josepanz/konnectere-admin-web/commit/00d70e4de4267d606098632c088351d355f499cc))
+* **audit:** pantallas de eventos, cambios de datos, historial del registro e integridad ([be8a77c](https://github.com/josepanz/konnectere-admin-web/commit/be8a77c4be8c7dbf51b6c0d2305229de4cec6dd7))
+
+### Performance Improvements
+
+* **audit:** rutas lazy para las pantallas de auditoría y presupuesto de bundle por chunks ([a990653](https://github.com/josepanz/konnectere-admin-web/commit/a9906534e64d879f4a98c97cee8b6587a2f77486))
+
+## [1.2.0-next.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.1.0...v1.2.0-next.1) (2026-12-13)
+
+### Features
+
+* **audit:** contrato local de /audit, cliente tipado y BFF simulado con MSW ([5cdf8cd](https://github.com/josepanz/konnectere-admin-web/commit/5cdf8cd10591f9d45d50618ad8f096d5169d0a7b))
+* **audit:** diff por campo (unificado y lado a lado) con JSON anidado, arrays y redactados ([00d70e4](https://github.com/josepanz/konnectere-admin-web/commit/00d70e4de4267d606098632c088351d355f499cc))
+* **audit:** pantallas de eventos, cambios de datos, historial del registro e integridad ([be8a77c](https://github.com/josepanz/konnectere-admin-web/commit/be8a77c4be8c7dbf51b6c0d2305229de4cec6dd7))
+
+### Performance Improvements
+
+* **audit:** rutas lazy para las pantallas de auditoría y presupuesto de bundle por chunks ([a990653](https://github.com/josepanz/konnectere-admin-web/commit/a9906534e64d879f4a98c97cee8b6587a2f77486))
+
 ## [1.2.0-beta.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.1.0...v1.2.0-beta.1) (2026-12-13)
 
 ### Features
