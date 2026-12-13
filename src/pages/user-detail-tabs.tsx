@@ -172,9 +172,33 @@ export function RolesTab({ user, canWrite }: { user: UserDetail; canWrite: boole
 
 const eventColumns = createDataTableColumns<UserEvent>();
 
-export function ActivityTab({ user, canWrite }: { user: UserDetail; canWrite: boolean }) {
+function useEventColumns() {
   const t = useAdminT();
   const formatDt = useFormatDateTime();
+  return useMemo(
+    () =>
+      eventColumns.columns([
+        eventColumns.accessor((r) => formatDt(r.createdAt), {
+          id: 'date',
+          header: t('userDetail.date'),
+        }),
+        eventColumns.accessor('type', { header: t('userDetail.event') }),
+        eventColumns.accessor((r) => r.provider ?? '', {
+          id: 'provider',
+          header: t('userDetail.provider'),
+        }),
+        eventColumns.accessor((r) => r.method ?? '', {
+          id: 'method',
+          header: t('userDetail.method'),
+        }),
+        eventColumns.accessor((r) => r.ip ?? '', { id: 'ip', header: t('userDetail.ip') }),
+      ]),
+    [t, formatDt],
+  );
+}
+
+export function ActivityTab({ user, canWrite }: { user: UserDetail; canWrite: boolean }) {
+  const t = useAdminT();
   const events = useInfiniteQuery<
     Page<UserEvent>,
     Error,
@@ -200,26 +224,7 @@ export function ActivityTab({ user, canWrite }: { user: UserDetail; canWrite: bo
         : t('userDetail.revokedCount', { count: data.revoked }),
     invalidate: userInvalidation(user.id),
   });
-  const columns = useMemo(
-    () =>
-      eventColumns.columns([
-        eventColumns.accessor((r) => formatDt(r.createdAt), {
-          id: 'date',
-          header: t('userDetail.date'),
-        }),
-        eventColumns.accessor('type', { header: t('userDetail.event') }),
-        eventColumns.accessor((r) => r.provider ?? '', {
-          id: 'provider',
-          header: t('userDetail.provider'),
-        }),
-        eventColumns.accessor((r) => r.method ?? '', {
-          id: 'method',
-          header: t('userDetail.method'),
-        }),
-        eventColumns.accessor((r) => r.ip ?? '', { id: 'ip', header: t('userDetail.ip') }),
-      ]),
-    [t, formatDt],
-  );
+  const columns = useEventColumns();
   const unsupported = events.error instanceof ProblemError && events.error.status === 501;
   const loadError = unsupported ? t('common.notSupported') : t('common.loadError');
 
