@@ -2,16 +2,41 @@
   "dist": ".",
   "entries": [
     {
-      "name": "lib (dist js)",
+      "name": "lib (dist js, sin auditor\u00eda lazy)",
       "include": ["dist/**/*.js"],
-      "gzipKb": 35.2,
-      "brotliKb": 31.2
+      "exclude": [
+        "dist/pages/audit-*.js",
+        "dist/pages/record-history-page.js",
+        "dist/components/audit-*.js",
+        "dist/components/diff/**",
+        "dist/lib/audit-error.js",
+        "dist/lib/diff.js",
+        "dist/lib/relative-time.js",
+        "dist/hooks/use-audit-meta.js"
+      ],
+      "gzipKb": 40.0,
+      "brotliKb": 35.1
+    },
+    {
+      "name": "lib auditor\u00eda (chunks lazy)",
+      "include": [
+        "dist/pages/audit-*.js",
+        "dist/pages/record-history-page.js",
+        "dist/components/audit-*.js",
+        "dist/components/diff/**",
+        "dist/lib/audit-error.js",
+        "dist/lib/diff.js",
+        "dist/lib/relative-time.js",
+        "dist/hooks/use-audit-meta.js"
+      ],
+      "gzipKb": 29.7,
+      "brotliKb": 26.0
     },
     {
       "name": "lib entry (dist/index.js)",
       "include": ["dist/index.js"],
-      "gzipKb": 0.3,
-      "brotliKb": 0.3
+      "gzipKb": 0.32,
+      "brotliKb": 0.27
     },
     {
       "name": "remote (dist-remote js, total)",

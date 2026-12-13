@@ -8,5 +8,9 @@ export const adminPaths = {
   roles: `${ADMIN_BASE_PATH}/roles`,
   permissions: `${ADMIN_BASE_PATH}/permissions`,
   audit: `${ADMIN_BASE_PATH}/audit`,
+  auditChanges: `${ADMIN_BASE_PATH}/audit/changes`,
+  auditIntegrity: `${ADMIN_BASE_PATH}/audit/integrity`,
+  recordHistory: (source: string, table: string, recordId: string) =>
+    `${ADMIN_BASE_PATH}/audit/records/${encodeURIComponent(source)}/${encodeURIComponent(table)}/${encodeURIComponent(recordId)}`,
   settings: `${ADMIN_BASE_PATH}/settings`,
 } as const;

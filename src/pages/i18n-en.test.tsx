@@ -1,10 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { bff } from '../test/bff';
 import { renderPage } from '../test/render';
 import { setupBffServer } from '../test/setup-msw';
-import { AuditPage } from './audit-page';
+import { AuditEventsPage } from './audit-events-page';
 import { PermissionsPage } from './permissions-page';
 import { RolesPage } from './roles-page';
 import { UsersPage } from './users-page';
@@ -43,8 +42,9 @@ describe('páginas de admin en inglés', () => {
   it('permisos y auditoría', async () => {
     renderPage(<PermissionsPage />, { permissions: ['admin:permissions.read'], locale: 'en' });
     expect(await screen.findByRole('heading', { name: 'Permissions' })).toBeInTheDocument();
-    renderPage(<AuditPage />, { locale: 'en' });
+    renderPage(<AuditEventsPage />, { locale: 'en' });
     expect(await screen.findByRole('link', { name: 'Export CSV' })).toBeInTheDocument();
-    expect(bff.calls.length).toBeGreaterThan(0);
+    expect(await screen.findByText('Permiso denegado')).toBeInTheDocument();
+    expect(await screen.findAllByText('Denied')).not.toHaveLength(0);
   });
 });

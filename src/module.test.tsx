@@ -34,6 +34,9 @@ describe('adminModule', () => {
       'roles',
       'permissions',
       'audit',
+      'audit/changes',
+      'audit/records/:source/:table/:recordId',
+      'audit/integrity',
       'settings',
     ]);
     expect(paths.every((p) => !p.startsWith('/'))).toBe(true);
@@ -49,13 +52,17 @@ describe('adminModule', () => {
       ['/admin/roles', 'admin:roles.read', 'shield'],
       ['/admin/permissions', 'admin:permissions.read', 'key'],
       ['/admin/audit', 'admin:audit.read', 'file-text'],
+      ['/admin/audit/changes', 'admin:data-audit.read', 'file-text'],
+      ['/admin/audit/integrity', 'admin:audit.verify', 'shield'],
       ['/admin/settings', 'admin:settings.read', 'settings'],
     ]);
   });
 
-  it('declara los 10 permisos del módulo', () => {
+  it('declara los 12 permisos del módulo', () => {
     expect([...(adminModule.permissions ?? [])].sort()).toEqual([
       'admin:audit.read',
+      'admin:audit.verify',
+      'admin:data-audit.read',
       'admin:permissions.read',
       'admin:permissions.write',
       'admin:roles.read',
@@ -101,6 +108,18 @@ describe('adminModule', () => {
     expect(screen.queryByRole('heading', { name: 'Auditoría' })).not.toBeInTheDocument();
   });
 
+  it('cada pantalla de auditoría exige su propio permiso', async () => {
+    for (const path of [
+      '/admin/audit/changes',
+      '/admin/audit/records/crm/contacts/c-1',
+      '/admin/audit/integrity',
+    ]) {
+      const view = mount(path, ['admin:audit.read']);
+      expect(await screen.findByText('Acceso denegado')).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
   it('sin sesión redirige al login', async () => {
     bff.session = null;
     mount('/admin/users', []);
@@ -113,6 +132,9 @@ describe('adminModule', () => {
       ['/admin/roles', 'Roles'],
       ['/admin/permissions', 'Permisos'],
       ['/admin/audit', 'Auditoría'],
+      ['/admin/audit/changes', 'Cambios de datos'],
+      ['/admin/audit/integrity', 'Integridad'],
+      ['/admin/audit/records/crm/contacts/c-1', 'Historial del registro'],
       ['/admin/settings', 'Configuración'],
     ] as const) {
       const view = mount(path, ['platform:admin']);

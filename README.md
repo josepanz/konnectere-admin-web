@@ -21,24 +21,27 @@ flowchart LR
 
 ## Manifest
 
-| Campo         | Valor                                                                                                                                                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`          | `admin`                                                                                                                                                                                                                       |
-| `basePath`    | `/admin`                                                                                                                                                                                                                      |
-| `permissions` | `admin:users.read`, `admin:users.write`, `admin:roles.read`, `admin:roles.write`, `admin:permissions.read`, `admin:permissions.write`, `admin:audit.read`, `admin:settings.read`, `admin:settings.write`, `admin:system.read` |
+| Campo         | Valor                                                                                                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | `admin`                                                                                                                                                                                                                                                                      |
+| `basePath`    | `/admin`                                                                                                                                                                                                                                                                     |
+| `permissions` | `admin:users.read`, `admin:users.write`, `admin:roles.read`, `admin:roles.write`, `admin:permissions.read`, `admin:permissions.write`, `admin:audit.read`, `admin:audit.verify`, `admin:data-audit.read`, `admin:settings.read`, `admin:settings.write`, `admin:system.read` |
 
 Rutas (relativas a `basePath`, todas privadas y cada una con `RequireAuth` + `RequirePermission`):
 
-| Ruta          | Pantalla                                                                                                  | Permiso                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| (índice)      | redirige a `dashboard`                                                                                    | -                                                                      |
-| `dashboard`   | Estado (salud, versión, latencia) de los módulos configurados en el BFF                                   | `admin:system.read`                                                    |
-| `users`       | Tabla de servidor con búsqueda, filtro de estado, "Cargar más" por cursor, alta (contraseña o invitación) | `admin:users.read` (alta: `write`)                                     |
-| `users/:id`   | Pestañas Datos, Identidades, Roles, Sesiones y eventos; acciones con `ConfirmDialog`                      | `admin:users.read` (acciones: `write`)                                 |
-| `roles`       | CRUD de roles + matriz rol × permiso agrupada por módulo                                                  | `admin:roles.read` (CRUD: `write`; matriz requiere `permissions.read`) |
-| `permissions` | CRUD con validación de formato `modulo:recurso.accion`                                                    | `admin:permissions.read` (CRUD: `write`)                               |
-| `audit`       | Filtros (actor, módulo, acción, resultado, fechas), detalle y export CSV                                  | `admin:audit.read`                                                     |
-| `settings`    | Formularios tipados (zod según los metadatos del BFF), historial y restablecer                            | `admin:settings.read` (editar: `write`)                                |
+| Ruta                                     | Pantalla                                                                                                  | Permiso                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| (índice)                                 | redirige a `dashboard`                                                                                    | -                                                                      |
+| `dashboard`                              | Estado (salud, versión, latencia) de los módulos configurados en el BFF                                   | `admin:system.read`                                                    |
+| `users`                                  | Tabla de servidor con búsqueda, filtro de estado, "Cargar más" por cursor, alta (contraseña o invitación) | `admin:users.read` (alta: `write`)                                     |
+| `users/:id`                              | Pestañas Datos, Identidades, Roles, Sesiones y eventos; acciones con `ConfirmDialog`                      | `admin:users.read` (acciones: `write`)                                 |
+| `roles`                                  | CRUD de roles + matriz rol × permiso agrupada por módulo                                                  | `admin:roles.read` (CRUD: `write`; matriz requiere `permissions.read`) |
+| `permissions`                            | CRUD con validación de formato `modulo:recurso.accion`                                                    | `admin:permissions.read` (CRUD: `write`)                               |
+| `audit`                                  | Eventos de auditoría: filtros, detalle lateral con traza y link a logs, export CSV                        | `admin:audit.read`                                                     |
+| `audit/changes`                          | Cambios de datos agrupados por registro ("N cambios · M campos · +x −y")                                  | `admin:data-audit.read`                                                |
+| `audit/records/:source/:table/:recordId` | Historial del registro: timeline, diff unificado / lado a lado, comparar versiones                        | `admin:data-audit.read`                                                |
+| `audit/integrity`                        | Verificación de la cadena de auditoría por fuente                                                         | `admin:audit.verify`                                                   |
+| `settings`                               | Formularios tipados (zod según los metadatos del BFF), historial y restablecer                            | `admin:settings.read` (editar: `write`)                                |
 
 Navegación: un grupo `admin` (ícono `settings`, `order` 800) con un ítem por pantalla (`dashboard`, `users`, `shield`,
 `key`, `file-text`, `settings`), cada uno con su `permission` para que el `Sidebar` oculte lo que no corresponde.

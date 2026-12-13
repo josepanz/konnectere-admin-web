@@ -116,6 +116,26 @@ El lado que consume el remote (el shell) es quien decide si carga remotes. En el
 `MF_ENABLED` (en `env.js`, generado en arranque) y de `REMOTES_URL` (lista de remotes validada por `RemoteRegistry`); en
 dev, `VITE_MF_ENABLED`. Ver `konnectere-shell/.env.example` y su `ARCHITECTURE.md`.
 
+## Auditoría: opcional y por configuración
+
+La UI de auditoría no tiene variables propias: se adapta a lo que expone admin-bff (ver `src/hooks/use-audit-meta.ts`).
+
+| Qué                           | Dónde se configura (admin-bff)                                                           | Efecto en la UI                                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fuentes de auditoría activas  | `GET /audit/sources` (`status`: `up` / `down` / `disabled`)                              | Sólo se listan las que no están `disabled`; una `down` muestra aviso y no bloquea el resto.                                                                             |
+| guardian como fuente opcional | `AUDIT_EXTERNAL_SOURCES=guardian` + credenciales de guardian                             | Con `guardian` en `disabled` (default) no aparece en filtros, badges, integridad ni resultados. Con la fuente activa se suma como una más (`source: 'guardian'`).       |
+| Link a logs                   | `LOGS_URL_TEMPLATE` (p. ej. `https://logs.example/?q={traceId}`) vía `GET /audit/config` | Vacío = sin botón "Ver logs". Con valor, se reemplaza `{traceId}` (codificado) y se abre en pestaña nueva.                                                              |
+| Cambios de datos              | `DATA_AUDIT_ENABLED` / relays por BFF                                                    | Si no hay fuentes con la capacidad `data`, la pantalla de cambios queda vacía; el detalle de eventos sigue funcionando.                                                 |
+| Permisos                      | Roles de auth-bff / realm                                                                | `admin:audit.read` (eventos), `admin:data-audit.read` (cambios e historial), `admin:audit.verify` (integridad). Cada pantalla y cada ítem de navegación exigen el suyo. |
+
+**Permisos nuevos:** `admin:audit.verify` y `admin:data-audit.read` (además del ya existente `admin:audit.read`) están
+declarados en el manifest, pero darlos de alta en el catálogo de permisos y asignarlos a roles (seed de auth-bff y realm
+de Keycloak) es parte del despliegue de la plataforma, no de este repo. Sin ellos, el menú muestra sólo "Auditoría" y la
+integridad y los cambios de datos quedan ocultos.
+
+Los textos de los eventos (nombre y descripción) los resuelve el servidor según `?lang=es|en`, tomado del idioma activo
+de `useI18n`. El resto de los textos de la UI está en el namespace `admin` (ver [i18n.md](./i18n.md)).
+
 ## Configuración del BFF (referencia)
 
 Estas claves no pertenecen a este repo, pero condicionan lo que la UI muestra:

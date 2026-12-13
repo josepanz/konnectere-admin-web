@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type {
-  AuditEvent,
   Capabilities,
   ModuleStatus,
   Permission,
@@ -11,6 +10,8 @@ import type {
   UserDetail,
   UserEvent,
 } from '../api/types';
+
+import { auditHandlers, resetAudit } from './audit-bff';
 
 export const BASE = '/api/admin/v1';
 export const AUTH_BASE = '/api/auth/v1';
@@ -23,6 +24,8 @@ export const ALL_PERMISSIONS = [
   'admin:permissions.read',
   'admin:permissions.write',
   'admin:audit.read',
+  'admin:audit.verify',
+  'admin:data-audit.read',
   'admin:settings.read',
   'admin:settings.write',
   'admin:system.read',
@@ -147,7 +150,6 @@ export const bff = {
   users: [] as UserDetail[],
   roles: [] as Role[],
   permissions: [] as Permission[],
-  audit: [] as AuditEvent[],
   settings: [] as Setting[],
   history: [] as SettingHistoryEntry[],
   userEvents: [] as UserEvent[],
@@ -182,19 +184,6 @@ export function resetBff(): void {
       permissions: [],
     },
   ];
-  bff.audit = Array.from({ length: 3 }, (_, i) => ({
-    id: `a-${i + 1}`,
-    occurredAt: '2026-12-05T10:00:00.000Z',
-    receivedAt: '2026-12-05T10:00:01.000Z',
-    actor: { userId: `actor-${i + 1}`, provider: 'local' },
-    action: i === 0 ? 'users.create' : 'roles.update',
-    resource: { type: 'user', id: `u-${i + 1}` },
-    module: 'admin',
-    outcome: i === 2 ? 'failure' : 'success',
-    metadata: { n: i },
-    requestId: `req-${i}`,
-    source: 'admin-bff',
-  }));
   bff.settings = defaultSettings();
   bff.history = [
     {
@@ -246,6 +235,7 @@ export function resetBff(): void {
     },
   ];
   bff.calls = [];
+  resetAudit();
   bff.capabilities = {
     adapter: 'konnectere-auth',
     operations: {} as Capabilities['operations'],
@@ -429,18 +419,7 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  http.get(`${BASE}/audit-events`, ({ request }) => {
-    const url = new URL(request.url);
-    bff.calls.push(`audit?${url.searchParams.toString()}`);
-    const outcome = url.searchParams.get('outcome');
-    const module = url.searchParams.get('module');
-    const rows = bff.audit.filter(
-      (e) => (!outcome || e.outcome === outcome) && (!module || e.module === module),
-    );
-    return HttpResponse.json(
-      paginate(rows, num(url, 'limit', 50), url.searchParams.get('cursor'), (e) => e.id),
-    );
-  }),
+  ...auditHandlers,
 
   http.get(`${BASE}/settings`, () => HttpResponse.json({ items: bff.settings })),
   http.put(`${BASE}/settings/:key`, async ({ params, request }) => {

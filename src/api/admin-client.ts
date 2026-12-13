@@ -1,7 +1,6 @@
 import { createFetchHttpClient, type HttpClient } from '@konnectere/contracts';
+import { createAuditApi, type AuditApi } from './audit-client';
 import type {
-  AuditEvent,
-  AuditQuery,
   Capabilities,
   CreateUserInput,
   ModuleStatus,
@@ -21,7 +20,7 @@ import type {
 
 export const DEFAULT_ADMIN_BASE_URL = '/api/admin/v1';
 
-export interface AdminClient {
+export interface AdminClient extends AuditApi {
   readonly baseUrl: string;
   capabilities(): Promise<Capabilities>;
 
@@ -57,10 +56,6 @@ export interface AdminClient {
   ): Promise<Permission>;
   deletePermission(id: string): Promise<void>;
 
-  listAuditEvents(query?: AuditQuery): Promise<Page<AuditEvent>>;
-  /** URL de descarga del CSV (navegación directa: la cookie de sesión viaja sola). */
-  auditExportUrl(query?: Omit<AuditQuery, 'limit' | 'cursor'>): string;
-
   listSettings(): Promise<Setting[]>;
   setSetting(key: string, value: SettingValue): Promise<Setting>;
   resetSetting(key: string): Promise<Setting>;
@@ -80,13 +75,6 @@ export interface CreateAdminClientOptions {
 }
 
 const enc = encodeURIComponent;
-
-/** Quita las barras finales sin regex (evita backtracking superlineal). */
-function trimTrailingSlashes(value: string): string {
-  let end = value.length;
-  while (end > 0 && value[end - 1] === '/') end -= 1;
-  return value.slice(0, end);
-}
 
 /** Cliente tipado del BFF de administración. */
 export function createAdminClient(options: CreateAdminClientOptions = {}): AdminClient {
@@ -142,16 +130,7 @@ export function createAdminClient(options: CreateAdminClientOptions = {}): Admin
       await http.delete(`/permissions/${enc(id)}`);
     },
 
-    listAuditEvents: (query) => http.get('/audit-events', { query: { ...query } }),
-    auditExportUrl(query) {
-      const params = new URLSearchParams();
-      for (const [key, value] of Object.entries(query ?? {})) {
-        if (value !== undefined && value !== '') params.set(key, String(value));
-      }
-      const qs = params.toString();
-      const base = trimTrailingSlashes(http.baseUrl);
-      return qs ? `${base}/audit-events/export.csv?${qs}` : `${base}/audit-events/export.csv`;
-    },
+    ...createAuditApi(http),
 
     async listSettings() {
       return (await http.get<{ items: Setting[] }>('/settings')).items;

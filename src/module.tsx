@@ -1,12 +1,12 @@
 import { defineModule, type KonnectereModule, type NavItem } from '@konnectere/contracts';
 import { RequireAuth, RequirePermission } from '@konnectere/auth-web';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { setModuleHttp } from './api/default-client';
 import { DEFAULT_LOCALE, adminText } from './i18n/i18n';
 import type { TFunction } from '@konnectere/ui';
+import { useAdminT } from './i18n/use-admin-t';
 import { ADMIN_BASE_PATH, adminPaths } from './lib/paths';
-import { AuditPage } from './pages/audit-page';
 import { DashboardPage } from './pages/dashboard-page';
 import { PermissionsPage } from './pages/permissions-page';
 import { RolesPage } from './pages/roles-page';
@@ -14,10 +14,35 @@ import { SettingsPage } from './pages/settings-page';
 import { UserDetailPage } from './pages/user-detail-page';
 import { UsersPage } from './pages/users-page';
 
+// Pantallas de auditoría (y su diff) en chunks aparte: no engordan el arranque del módulo.
+const AuditEventsPage = lazy(() =>
+  import('./pages/audit-events-page').then((m) => ({ default: m.AuditEventsPage })),
+);
+const AuditChangesPage = lazy(() =>
+  import('./pages/audit-changes-page').then((m) => ({ default: m.AuditChangesPage })),
+);
+const RecordHistoryPage = lazy(() =>
+  import('./pages/record-history-page').then((m) => ({ default: m.RecordHistoryPage })),
+);
+const AuditIntegrityPage = lazy(() =>
+  import('./pages/audit-integrity-page').then((m) => ({ default: m.AuditIntegrityPage })),
+);
+
+function RouteLoading() {
+  const t = useAdminT();
+  return (
+    <p role="status" className="p-4">
+      {t('common.loading')}
+    </p>
+  );
+}
+
 function guarded(permission: `admin:${string}.${string}`, page: ReactNode): ReactNode {
   return (
     <RequireAuth>
-      <RequirePermission permission={permission}>{page}</RequirePermission>
+      <RequirePermission permission={permission}>
+        <Suspense fallback={<RouteLoading />}>{page}</Suspense>
+      </RequirePermission>
     </RequireAuth>
   );
 }
@@ -73,11 +98,27 @@ function buildNavigation(t: TFunction): NavItem[] {
           permission: 'admin:audit.read',
         },
         {
+          id: 'admin-audit-changes',
+          label: t('nav.auditChanges'),
+          path: adminPaths.auditChanges,
+          icon: 'file-text',
+          order: 6,
+          permission: 'admin:data-audit.read',
+        },
+        {
+          id: 'admin-audit-integrity',
+          label: t('nav.auditIntegrity'),
+          path: adminPaths.auditIntegrity,
+          icon: 'shield',
+          order: 7,
+          permission: 'admin:audit.verify',
+        },
+        {
           id: 'admin-settings',
           label: t('nav.settings'),
           path: adminPaths.settings,
           icon: 'settings',
-          order: 6,
+          order: 8,
           permission: 'admin:settings.read',
         },
       ],
@@ -88,7 +129,7 @@ function buildNavigation(t: TFunction): NavItem[] {
 /**
  * Manifest `KonnectereModule` del MFE de administración.
  * Rutas relativas a `basePath` (`/admin`): `dashboard`, `users`, `users/:id`, `roles`, `permissions`, `audit`,
- * `settings` (todas privadas, cada una con su `RequirePermission`). Requiere `SessionProvider` de
+ * `audit/changes`, `audit/records/:source/:table/:recordId`, `audit/integrity`, `settings` (todas privadas, cada una con su `RequirePermission`). Requiere `SessionProvider` de
  * `@konnectere/auth-web` y `QueryClientProvider` en el host.
  */
 export const adminModule: KonnectereModule = defineModule({
@@ -105,7 +146,13 @@ export const adminModule: KonnectereModule = defineModule({
       { path: 'users/:id', element: guarded('admin:users.read', <UserDetailPage />) },
       { path: 'roles', element: guarded('admin:roles.read', <RolesPage />) },
       { path: 'permissions', element: guarded('admin:permissions.read', <PermissionsPage />) },
-      { path: 'audit', element: guarded('admin:audit.read', <AuditPage />) },
+      { path: 'audit', element: guarded('admin:audit.read', <AuditEventsPage />) },
+      { path: 'audit/changes', element: guarded('admin:data-audit.read', <AuditChangesPage />) },
+      {
+        path: 'audit/records/:source/:table/:recordId',
+        element: guarded('admin:data-audit.read', <RecordHistoryPage />),
+      },
+      { path: 'audit/integrity', element: guarded('admin:audit.verify', <AuditIntegrityPage />) },
       { path: 'settings', element: guarded('admin:settings.read', <SettingsPage />) },
     ],
   },
@@ -117,6 +164,8 @@ export const adminModule: KonnectereModule = defineModule({
     'admin:permissions.read',
     'admin:permissions.write',
     'admin:audit.read',
+    'admin:audit.verify',
+    'admin:data-audit.read',
     'admin:settings.read',
     'admin:settings.write',
     'admin:system.read',
