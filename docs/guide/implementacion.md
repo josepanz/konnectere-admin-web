@@ -155,8 +155,8 @@ Navegación y guard de permisos de este módulo: ver el diagrama de [pantallas.m
 ## Pantallas de auditoría: implementación paso a paso
 
 1. **Contrato.** `src/api/audit-types.ts` define `AuditEvent`, `DataChange`, `FieldDiff`, `RecordHistory`, `VerifyResult`
-   y `AuditSourceInfo` con los nombres de la spec. Es una copia local temporal: cuando `@konnectere/contracts` los
-   publique se reemplaza por `import type { ... } from '@konnectere/contracts'` (hay un `TODO` en el archivo).
+   y `AuditSourceInfo` con los nombres de la spec. Reflejan el contrato HTTP de admin-bff (spec §9 y §9.1) y se mantienen
+   locales: los de `@konnectere/contracts` se alinearán por separado en platform.
 2. **Cliente.** `src/api/audit-client.ts` (`createAuditApi`) agrega a `AdminClient` los métodos `auditSources`,
    `auditConfig`, `listAuditEvents`, `getAuditEvent`, `listDataChanges`, `recordHistory`, `compareRecord`, `auditTrace`,
    `verifyAudit` y `auditExportUrl`. Las claves de caché están en `src/api/keys.ts`.

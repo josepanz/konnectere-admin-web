@@ -181,7 +181,7 @@ ausente = sin link.
 - **Detalle lateral** (`Sheet`): actor, módulo, recurso, IP enmascarada, navegador, secuencia, hash, `detail` en JSON,
   traceId con **Copiar**, **Ver logs** (si hay plantilla), **Filtrar por esta traza**, otros eventos de la traza
   (`GET /audit/traces/:traceId`) y, con `admin:data-audit.read`, los **cambios de datos de la traza**
-  (`GET /audit/events/:source/:id`) con enlace al historial de cada registro.
+  (`GET /audit/events/:source/:id`, mismo `lang`) con enlace al historial de cada registro.
 - **Exportar CSV:** enlace a `GET /audit/events/export?...` con los mismos filtros y `lang` (sin `limit`/`cursor`).
 - **Estados:** carga, vacío "No hay eventos para este filtro", error con reintento.
 
@@ -233,10 +233,25 @@ import { RecordHistoryButton } from '@konnectere/admin-web';
 Renderiza un enlace "Ver historial" a `/admin/audit/records/:source/:table/:recordId` y **no se muestra** si la sesión no
 tiene `admin:data-audit.read`. Requiere el `SessionProvider` y el router del host.
 
-### Componentes de diff reutilizables
+### Componentes de diff
 
-`FieldDiffView`, `ChangeDiff`, `DiffModeToggle`, `OperationBadge` y `ChangeSummary` (en `src/components/diff/`) se exportan
-también desde `src/index.ts`. La lógica de aplanado vive en `src/lib/diff.ts` (`diffRows`, `groupChanges`, `versionRange`).
+`FieldDiffView`, `ChangeDiff`, `DiffModeToggle`, `OperationBadge` y `ChangeSummary` viven en `src/components/diff/` y son
+internos: no se exportan desde `src/index.ts`, para que carguen sólo con las pantallas de auditoría (chunks lazy). La lógica
+de aplanado está en `src/lib/diff.ts` (`diffRows`, `groupChanges`, `versionRange`).
+
+### Carga diferida y presupuesto de bundle
+
+Las cuatro pantallas de auditoría se cargan con `React.lazy` + `Suspense` en `src/module.tsx` (code splitting): ni ellas ni
+el diff entran al arranque del módulo. `bundle-budget.json` mide por separado la lib sin auditoría, los chunks lazy de
+auditoría y el entry (`dist/index.js`, que sólo agrega `RecordHistoryButton` y tipos).
+
+### Errores (§9.1)
+
+`src/lib/audit-error.ts` traduce los problem+json de `/audit/*`: **503** "La fuente «x» no está disponible" (usa el campo
+`source` del problem), **403** sin permiso, **404** (texto propio de cada pantalla: registro sin historial, versión
+inexistente), **400** consulta inválida; el resto, error de carga genérico. En Integridad, una fuente caída llega como
+`ok:false, error:'unavailable'` y se muestra "No disponible" (no "Cadena rota"). Si el detalle de un evento trae
+`dataChangesTruncated`, se avisa que sólo se muestran los primeros cambios (tope 200 del BFF).
 
 ## Ajustes (`settings`)
 

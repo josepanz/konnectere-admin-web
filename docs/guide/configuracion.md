@@ -128,6 +128,11 @@ La UI de auditoría no tiene variables propias: se adapta a lo que expone admin-
 | Cambios de datos              | `DATA_AUDIT_ENABLED` / relays por BFF                                                    | Si no hay fuentes con la capacidad `data`, la pantalla de cambios queda vacía; el detalle de eventos sigue funcionando.                                                 |
 | Permisos                      | Roles de auth-bff / realm                                                                | `admin:audit.read` (eventos), `admin:data-audit.read` (cambios e historial), `admin:audit.verify` (integridad). Cada pantalla y cada ítem de navegación exigen el suyo. |
 
+**Permisos nuevos:** `admin:audit.verify` y `admin:data-audit.read` (además del ya existente `admin:audit.read`) están
+declarados en el manifest, pero darlos de alta en el catálogo de permisos y asignarlos a roles (seed de auth-bff y realm
+de Keycloak) es parte del despliegue de la plataforma, no de este repo. Sin ellos, el menú muestra sólo "Auditoría" y la
+integridad y los cambios de datos quedan ocultos.
+
 Los textos de los eventos (nombre y descripción) los resuelve el servidor según `?lang=es|en`, tomado del idioma activo
 de `useI18n`. El resto de los textos de la UI está en el namespace `admin` (ver [i18n.md](./i18n.md)).
 
