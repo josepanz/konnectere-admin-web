@@ -49,7 +49,7 @@ describe('adminModule', () => {
       ['/admin/roles', 'admin:roles.read', 'shield'],
       ['/admin/permissions', 'admin:permissions.read', 'key'],
       ['/admin/audit', 'admin:audit.read', 'file-text'],
-      ['/admin/settings', ['admin:settings.read'], 'settings'],
+      ['/admin/settings', 'admin:settings.read', 'settings'],
     ]);
   });
 
@@ -131,6 +131,7 @@ describe('adminModule', () => {
       session: {} as never,
       i18n: { locale: 'en' },
     });
+    expect(adminModule.navigation[0]?.label).toBe('Administration');
     renderPage(<>{adminModule.routes.private[1]?.element}</>, {
       permissions: ['admin:system.read'],
     });
@@ -143,5 +144,6 @@ describe('adminModule', () => {
       events: {} as never,
       session: {} as never,
     });
+    expect(adminModule.navigation[0]?.label).toBe('Administración');
   });
 });

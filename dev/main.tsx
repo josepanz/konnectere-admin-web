@@ -35,8 +35,7 @@ function Layout() {
   const { status, session, logout } = useSession();
   const links = (adminModule.navigation[0]?.children ?? []).filter(
     (item) =>
-      !item.permission ||
-      (session !== null && hasPermission(session.permissions, item.permission as never)),
+      !item.permission || (session !== null && hasPermission(session.permissions, item.permission)),
   );
   return (
     <div className="min-h-screen">

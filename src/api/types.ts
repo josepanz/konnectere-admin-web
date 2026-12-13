@@ -101,6 +101,7 @@ export type Operation =
   | 'users.force-reset'
   | 'users.revoke-sessions'
   | 'users.identities'
+  | 'users.identities.unlink-native'
   | 'users.roles'
   | 'users.events'
   | 'roles.crud'
