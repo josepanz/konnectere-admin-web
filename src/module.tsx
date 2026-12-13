@@ -3,8 +3,8 @@ import { RequireAuth, RequirePermission } from '@konnectere/auth-web';
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { setModuleHttp } from './api/default-client';
-import { DEFAULT_LOCALE, messagesFor, setLocale } from './i18n/i18n';
-import type { Messages } from './i18n/messages';
+import { DEFAULT_LOCALE, adminText } from './i18n/i18n';
+import type { TFunction } from '@konnectere/ui';
 import { ADMIN_BASE_PATH, adminPaths } from './lib/paths';
 import { AuditPage } from './pages/audit-page';
 import { DashboardPage } from './pages/dashboard-page';
@@ -23,18 +23,18 @@ function guarded(permission: `admin:${string}.${string}`, page: ReactNode): Reac
 }
 
 /** Árbol de navegación con las etiquetas del catálogo `t` (los ids, rutas y permisos no cambian). */
-function buildNavigation(t: Messages): NavItem[] {
+function buildNavigation(t: TFunction): NavItem[] {
   return [
     {
       id: 'admin',
-      label: t.nav.admin,
+      label: t('nav.admin'),
       path: adminPaths.dashboard,
       icon: 'settings',
       order: 800,
       children: [
         {
           id: 'admin-dashboard',
-          label: t.nav.dashboard,
+          label: t('nav.dashboard'),
           path: adminPaths.dashboard,
           icon: 'dashboard',
           order: 1,
@@ -42,7 +42,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'admin-users',
-          label: t.nav.users,
+          label: t('nav.users'),
           path: adminPaths.users,
           icon: 'users',
           order: 2,
@@ -50,7 +50,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'admin-roles',
-          label: t.nav.roles,
+          label: t('nav.roles'),
           path: adminPaths.roles,
           icon: 'shield',
           order: 3,
@@ -58,7 +58,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'admin-permissions',
-          label: t.nav.permissions,
+          label: t('nav.permissions'),
           path: adminPaths.permissions,
           icon: 'key',
           order: 4,
@@ -66,7 +66,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'admin-audit',
-          label: t.nav.audit,
+          label: t('nav.audit'),
           path: adminPaths.audit,
           icon: 'file-text',
           order: 5,
@@ -74,7 +74,7 @@ function buildNavigation(t: Messages): NavItem[] {
         },
         {
           id: 'admin-settings',
-          label: t.nav.settings,
+          label: t('nav.settings'),
           path: adminPaths.settings,
           icon: 'settings',
           order: 6,
@@ -96,7 +96,7 @@ export const adminModule: KonnectereModule = defineModule({
   displayName: 'Administración',
   version: __ADMIN_WEB_VERSION__,
   basePath: ADMIN_BASE_PATH,
-  navigation: buildNavigation(messagesFor(DEFAULT_LOCALE)),
+  navigation: buildNavigation(adminText(DEFAULT_LOCALE)),
   routes: {
     private: [
       { index: true, element: <Navigate to="dashboard" replace /> },
@@ -123,12 +123,11 @@ export const adminModule: KonnectereModule = defineModule({
   ],
   init(ctx) {
     setModuleHttp(ctx.http);
-    setLocale(ctx.i18n?.locale);
     // El manifest se crea al importar (sin locale): al iniciar se re-etiqueta la navegación.
     adminModule.navigation.splice(
       0,
       adminModule.navigation.length,
-      ...buildNavigation(messagesFor(ctx.i18n?.locale ?? DEFAULT_LOCALE)),
+      ...buildNavigation(adminText(ctx.i18n?.locale ?? DEFAULT_LOCALE)),
     );
   },
 });

@@ -58,7 +58,8 @@ Peers: `@konnectere/contracts`, `@konnectere/ui`, `@konnectere/auth-web`, `react
 `@tanstack/react-query`, `@tanstack/react-table`, `react-hook-form`. Dependencias propias: `zod`, `@hookform/resolvers`.
 
 Exports: `adminModule` (default), `createAdminClient` (cliente tipado del BFF), tipos del contrato, `adminPaths`,
-catálogos i18n (`es`, `en`, `messagesFor`, `I18nProvider`) e `isPermissionName`.
+el catálogo i18n `adminMessages` (namespace `admin`), `useAdminT`, `adminText` e `isPermissionName`.
+Migración desde 1.0.x: ya no se exportan `es`, `en`, `catalogs`, `messagesFor`, `I18nProvider` ni `Messages`; usá el `I18nProvider` de `@konnectere/ui`.
 
 ## Instalación
 

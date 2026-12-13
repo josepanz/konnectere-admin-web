@@ -14,31 +14,32 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { getAdminClient } from '../api/default-client';
 import { keys } from '../api/keys';
 import type { ModuleStatus } from '../api/types';
-import { currentLocaleTag, useMessages } from '../i18n/i18n';
-import { formatDateTime } from '../lib/format';
+import { useAdminT } from '../i18n/use-admin-t';
+import { useFormatDateTime } from '../hooks/use-format-date-time';
 
 type ModulesQuery = UseQueryResult<ModuleStatus[]>;
 
 function ModuleCard({ module: m }: { module: ModuleStatus }) {
-  const t = useMessages();
+  const t = useAdminT();
+  const formatDt = useFormatDateTime();
   return (
     <Card data-testid={`module-${m.id}`}>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle className="text-base">{m.id}</CardTitle>
         <Badge variant={m.status === 'up' ? 'success' : 'destructive'}>
-          {m.status === 'up' ? t.dashboard.up : t.dashboard.down}
+          {m.status === 'up' ? t('dashboard.up') : t('dashboard.down')}
         </Badge>
       </CardHeader>
       <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
         {m.detail ? <p className="text-destructive">{m.detail}</p> : null}
         <p>
-          {t.dashboard.version}: {m.version ?? '—'}
+          {t('dashboard.version')}: {m.version ?? '—'}
         </p>
         <p>
-          {t.dashboard.latency}: {m.latencyMs === null ? '—' : `${m.latencyMs} ms`}
+          {t('dashboard.latency')}: {m.latencyMs === null ? '—' : `${m.latencyMs} ms`}
         </p>
         <p>
-          {t.dashboard.checkedAt}: {formatDateTime(m.checkedAt, currentLocaleTag())}
+          {t('dashboard.checkedAt')}: {formatDt(m.checkedAt)}
         </p>
       </CardContent>
     </Card>
@@ -46,7 +47,7 @@ function ModuleCard({ module: m }: { module: ModuleStatus }) {
 }
 
 function ModulesBody({ modules }: { modules: ModulesQuery }) {
-  const t = useMessages();
+  const t = useAdminT();
   if (modules.isPending) {
     return (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -59,14 +60,16 @@ function ModulesBody({ modules }: { modules: ModulesQuery }) {
   if (modules.isError) {
     return (
       <ErrorState
-        title={t.common.loadError}
+        title={t('common.loadError')}
         onRetry={() => void modules.refetch()}
-        retryLabel={t.common.retry}
+        retryLabel={t('common.retry')}
       />
     );
   }
   if (modules.data.length === 0) {
-    return <EmptyState title={t.dashboard.empty} description={t.dashboard.emptyDescription} />;
+    return (
+      <EmptyState title={t('dashboard.empty')} description={t('dashboard.emptyDescription')} />
+    );
   }
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -78,7 +81,7 @@ function ModulesBody({ modules }: { modules: ModulesQuery }) {
 }
 
 export function DashboardPage() {
-  const t = useMessages();
+  const t = useAdminT();
   const client = getAdminClient();
   const modules = useQuery({
     queryKey: keys.modules,
@@ -94,11 +97,11 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-4 p-4">
       <PageHeader
-        title={t.dashboard.title}
+        title={t('dashboard.title')}
         description={
           capabilities.data
-            ? t.dashboard.adapter(capabilities.data.adapter)
-            : t.dashboard.description
+            ? t('dashboard.adapter', { name: capabilities.data.adapter })
+            : t('dashboard.description')
         }
         actions={
           <Button
@@ -106,7 +109,7 @@ export function DashboardPage() {
             onClick={() => void modules.refetch()}
             loading={modules.isFetching}
           >
-            {t.dashboard.refresh}
+            {t('dashboard.refresh')}
           </Button>
         }
       />

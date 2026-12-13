@@ -6,26 +6,30 @@ por `init(ctx)`, y en build solo usa dos constantes inyectadas por Vite.
 
 Resumen de lo que el código realmente lee:
 
-| Origen                      | Clave                                         | Dónde se lee                                                    | Uso                                                 |
-| --------------------------- | --------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| `init(ctx)` (runtime)       | `ctx.http`                                    | `src/module.tsx` `init`                                         | Cliente HTTP del host; base de todas las llamadas.  |
-| `init(ctx)` (runtime)       | `ctx.i18n.locale`                             | `src/module.tsx` `init`                                         | Locale global (`setLocale`); cae en `es`.           |
-| `init(ctx)` (runtime)       | `ctx.env`, `ctx.events`, `ctx.session`        | no leídos por el módulo                                         | Disponibles en el contrato; el módulo no los usa.   |
-| Build (Vite `define`)       | `__ADMIN_WEB_VERSION__`                       | `vite.config.ts`, `vite.remote.config.ts`, `vite.dev.config.ts` | Versión del paquete en el manifest.                 |
-| Desarrollo (env de proceso) | `ADMIN_BFF_URL`                               | `vite.dev.config.ts`                                            | Destino del proxy `/api/admin`.                     |
-| Desarrollo (env de proceso) | `AUTH_BFF_URL`                                | `vite.dev.config.ts`                                            | Destino del proxy `/api/auth`.                      |
-| Instalación (npm)           | `npm_config_//npm.pkg.github.com/:_authToken` | `.npmrc` del repo y del consumidor                              | Credencial del registro privado de GitHub Packages. |
+| Origen                      | Clave                                         | Dónde se lee                                                    | Uso                                                   |
+| --------------------------- | --------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
+| `init(ctx)` (runtime)       | `ctx.http`                                    | `src/module.tsx` `init`                                         | Cliente HTTP del host; base de todas las llamadas.    |
+| `init(ctx)` (runtime)       | `ctx.i18n.locale`                             | `src/module.tsx` `init`                                         | Etiquetas de la navegación del manifest; cae en `es`. |
+| `init(ctx)` (runtime)       | `ctx.env`, `ctx.events`, `ctx.session`        | no leídos por el módulo                                         | Disponibles en el contrato; el módulo no los usa.     |
+| Build (Vite `define`)       | `__ADMIN_WEB_VERSION__`                       | `vite.config.ts`, `vite.remote.config.ts`, `vite.dev.config.ts` | Versión del paquete en el manifest.                   |
+| Desarrollo (env de proceso) | `ADMIN_BFF_URL`                               | `vite.dev.config.ts`                                            | Destino del proxy `/api/admin`.                       |
+| Desarrollo (env de proceso) | `AUTH_BFF_URL`                                | `vite.dev.config.ts`                                            | Destino del proxy `/api/auth`.                        |
+| Instalación (npm)           | `npm_config_//npm.pkg.github.com/:_authToken` | `.npmrc` del repo y del consumidor                              | Credencial del registro privado de GitHub Packages.   |
 
 No hay `import.meta.env` en `src/` ni variables `VITE_*` propias.
 
 ## Claves de runtime (`init(ctx)`)
 
-`adminModule.init` (en `src/module.tsx`) hace dos cosas:
+`adminModule.init` (en `src/module.tsx`) hace dos cosas: guarda el `http` y recalcula las etiquetas de `navigation`:
 
 ```ts
 init(ctx) {
   setModuleHttp(ctx.http);
-  setLocale(ctx.i18n?.locale);
+  adminModule.navigation.splice(
+    0,
+    adminModule.navigation.length,
+    ...buildNavigation(adminText(ctx.i18n?.locale ?? DEFAULT_LOCALE)),
+  );
 }
 ```
 
@@ -49,10 +53,11 @@ await adminModule.init?.({
 ### `ctx.i18n.locale`
 
 - **Tipo:** `string` (acepta `es-PY`; se toma el prefijo antes del guion).
-- **Default:** `es` cuando no se pasa o no hay catálogo (`messagesFor` cae en `es`).
-- **Catálogos:** `es` y `en` (`src/i18n/messages.ts`, `messages.en.ts`).
-- **Navegación:** el manifest se crea al importar con `es`; `init(ctx)` re-etiqueta `navigation` con el locale recibido,
-  de modo que el menú también sigue el locale.
+- **Default:** `es` cuando no se pasa o no hay catálogo (`adminText` cae en el idioma base y luego en `es`).
+- **Catálogo:** namespace `admin`, `es` y `en` (`src/i18n/messages.ts`). Detalle en [i18n.md](./i18n.md).
+- **Navegación:** el manifest se crea al importar con `es`; `init(ctx)` re-etiqueta `navigation` con el locale recibido
+  (sin overrides del operador). Las pantallas no leen este valor: el idioma lo decide el `I18nProvider` de
+  `@konnectere/ui` que monta el host.
 
 ### Otros campos del contexto
 

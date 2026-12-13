@@ -35,7 +35,7 @@ import { keys } from '../api/keys';
 import type { Permission, Role } from '../api/types';
 import { ListTable } from '../components/list-table';
 import { useAction } from '../hooks/use-action';
-import { useMessages } from '../i18n/i18n';
+import { useAdminT } from '../i18n/use-admin-t';
 import { groupByModule } from '../lib/group-permissions';
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -43,7 +43,7 @@ const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 type Values = { name: string; description: string };
 
 function useRoleSave(editing: Role | null, onDone: () => void) {
-  const t = useMessages();
+  const t = useAdminT();
   return useAction(
     (v: Values) =>
       editing
@@ -56,7 +56,7 @@ function useRoleSave(editing: Role | null, onDone: () => void) {
             ...(v.description ? { description: v.description } : {}),
           }),
     {
-      success: editing ? t.common.saved : t.roles.created,
+      success: editing ? t('common.saved') : t('roles.created'),
       invalidate: [keys.roles, keys.users],
       onSuccess: onDone,
     },
@@ -64,7 +64,7 @@ function useRoleSave(editing: Role | null, onDone: () => void) {
 }
 
 function RoleFields({ form }: { form: UseFormReturn<Values> }) {
-  const t = useMessages();
+  const t = useAdminT();
   return (
     <>
       <FormField
@@ -72,7 +72,7 @@ function RoleFields({ form }: { form: UseFormReturn<Values> }) {
         name="name"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.common.name}</FormLabel>
+            <FormLabel>{t('common.name')}</FormLabel>
             <FormControl>
               <Input {...field} />
             </FormControl>
@@ -85,7 +85,7 @@ function RoleFields({ form }: { form: UseFormReturn<Values> }) {
         name="description"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t.common.description}</FormLabel>
+            <FormLabel>{t('common.description')}</FormLabel>
             <FormControl>
               <Input {...field} />
             </FormControl>
@@ -106,16 +106,16 @@ function RoleDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const t = useMessages();
+  const t = useAdminT();
   const schema = useMemo(
     () =>
       z.object({
         name: z
           .string()
           .trim()
-          .regex(NAME_PATTERN, t.roles.nameInvalid)
-          .min(2, t.roles.nameInvalid)
-          .max(64, t.roles.nameInvalid),
+          .regex(NAME_PATTERN, t('roles.nameInvalid'))
+          .min(2, t('roles.nameInvalid'))
+          .max(64, t('roles.nameInvalid')),
         description: z.string().trim().max(256),
       }),
     [t],
@@ -133,7 +133,7 @@ function RoleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? t.roles.editTitle : t.roles.new}</DialogTitle>
+          <DialogTitle>{editing ? t('roles.editTitle') : t('roles.new')}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
@@ -144,10 +144,10 @@ function RoleDialog({
             <RoleFields form={form} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                {t.common.cancel}
+                {t('common.cancel')}
               </Button>
               <Button type="submit" loading={save.isPending}>
-                {t.common.save}
+                {t('common.save')}
               </Button>
             </DialogFooter>
           </form>
@@ -160,40 +160,40 @@ function RoleDialog({
 const roleColumns = createDataTableColumns<Role>();
 
 function RolesTable({ roles, canWrite }: { roles: Role[]; canWrite: boolean }) {
-  const t = useMessages();
+  const t = useAdminT();
   const [dialog, setDialog] = useState<Role | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<Role | null>(null);
   const remove = useAction((id: string) => getAdminClient().deleteRole(id), {
-    success: t.roles.deleted,
+    success: t('roles.deleted'),
     invalidate: [keys.roles, keys.users],
   });
   const columns = useMemo(
     () =>
       roleColumns.columns([
-        roleColumns.accessor('name', { header: t.common.name }),
+        roleColumns.accessor('name', { header: t('common.name') }),
         roleColumns.accessor((r) => r.description ?? '', {
           id: 'description',
-          header: t.common.description,
+          header: t('common.description'),
         }),
         roleColumns.accessor((r) => r.permissions.length, {
           id: 'permissions',
-          header: t.roles.permissionsCount,
+          header: t('roles.permissionsCount'),
         }),
         roleColumns.accessor((r) => r.userCount ?? '—', {
           id: 'users',
-          header: t.roles.usersCount,
+          header: t('roles.usersCount'),
         }),
         roleColumns.display({
           id: 'actions',
-          header: t.common.actions,
+          header: t('common.actions'),
           cell: (info) =>
             canWrite ? (
               <span className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setDialog(info.row.original)}>
-                  {t.common.edit}
+                  {t('common.edit')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setToDelete(info.row.original)}>
-                  {t.common.delete}
+                  {t('common.delete')}
                 </Button>
               </span>
             ) : null,
@@ -205,15 +205,15 @@ function RolesTable({ roles, canWrite }: { roles: Role[]; canWrite: boolean }) {
     <div className="flex flex-col gap-3">
       {canWrite ? (
         <div>
-          <Button onClick={() => setDialog('new')}>{t.roles.new}</Button>
+          <Button onClick={() => setDialog('new')}>{t('roles.new')}</Button>
         </div>
       ) : null}
       <ListTable
-        aria-label={t.roles.title}
+        aria-label={t('roles.title')}
         columns={columns}
         data={roles}
         getRowId={(r) => r.id}
-        emptyTitle={t.roles.empty}
+        emptyTitle={t('roles.empty')}
       />
       <RoleDialog
         role={dialog}
@@ -223,10 +223,10 @@ function RolesTable({ roles, canWrite }: { roles: Role[]; canWrite: boolean }) {
       <ConfirmDialog
         open={toDelete !== null}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title={t.roles.confirmDeleteTitle}
-        description={toDelete ? t.roles.confirmDelete(toDelete.name) : ''}
-        confirmLabel={t.common.delete}
-        cancelLabel={t.common.cancel}
+        title={t('roles.confirmDeleteTitle')}
+        description={toDelete ? t('roles.confirmDelete', { name: toDelete.name }) : ''}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
         tone="destructive"
         onConfirm={async () => {
           if (toDelete) await remove.mutateAsync(toDelete.id).catch(() => undefined);
@@ -246,7 +246,7 @@ function Matrix({
   permissions: Permission[];
   canWrite: boolean;
 }) {
-  const t = useMessages();
+  const t = useAdminT();
   const toggle = useAction(
     ({ role, permissionId, granted }: { role: Role; permissionId: string; granted: boolean }) => {
       const current = role.permissions.map((p) => p.id);
@@ -255,19 +255,19 @@ function Matrix({
         : current.filter((id) => id !== permissionId);
       return getAdminClient().setRolePermissions(role.id, next);
     },
-    { success: t.roles.matrixSaved, invalidate: [keys.roles, keys.users] },
+    { success: t('roles.matrixSaved'), invalidate: [keys.roles, keys.users] },
   );
   if (roles.length === 0 || permissions.length === 0)
-    return <EmptyState title={t.roles.matrixEmpty} />;
+    return <EmptyState title={t('roles.matrixEmpty')} />;
   const groups = groupByModule(permissions);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">{t.roles.matrixDescription}</p>
+      <p className="text-sm text-muted-foreground">{t('roles.matrixDescription')}</p>
       <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full text-sm">
           <thead className="bg-muted">
             <tr>
-              <th className="p-2 text-left font-medium">{t.roles.permissionColumn}</th>
+              <th className="p-2 text-left font-medium">{t('roles.permissionColumn')}</th>
               {roles.map((r) => (
                 <th key={r.id} className="p-2 text-center font-medium">
                   {r.name}
@@ -293,7 +293,7 @@ function Matrix({
                     return (
                       <td key={r.id} className="p-2 text-center">
                         <Checkbox
-                          aria-label={t.roles.toggle(p.name, r.name)}
+                          aria-label={t('roles.toggle', { permission: p.name, role: r.name })}
                           checked={checked}
                           disabled={!canWrite || toggle.isPending}
                           onCheckedChange={(value) =>
@@ -325,23 +325,23 @@ function useRolesQuery() {
 }
 
 function RolesBody({ roles, permissions, canWrite, canReadPermissions }: RolesBodyProps) {
-  const t = useMessages();
+  const t = useAdminT();
   if (roles.isPending) return <Skeleton className="h-48" />;
   if (roles.isError) {
     return (
       <ErrorState
-        title={t.common.loadError}
+        title={t('common.loadError')}
         onRetry={() => void roles.refetch()}
-        retryLabel={t.common.retry}
+        retryLabel={t('common.retry')}
       />
     );
   }
   return (
     <Tabs defaultValue="list">
       <TabsList>
-        <TabsTrigger value="list">{t.roles.tabs.list}</TabsTrigger>
+        <TabsTrigger value="list">{t('roles.tabs.list')}</TabsTrigger>
         {canReadPermissions ? (
-          <TabsTrigger value="matrix">{t.roles.tabs.matrix}</TabsTrigger>
+          <TabsTrigger value="matrix">{t('roles.tabs.matrix')}</TabsTrigger>
         ) : null}
       </TabsList>
       <TabsContent value="list" className="pt-4">
@@ -350,9 +350,9 @@ function RolesBody({ roles, permissions, canWrite, canReadPermissions }: RolesBo
       <TabsContent value="matrix" className="pt-4">
         {permissions.isError ? (
           <ErrorState
-            title={t.common.loadError}
+            title={t('common.loadError')}
             onRetry={() => void permissions.refetch()}
-            retryLabel={t.common.retry}
+            retryLabel={t('common.retry')}
           />
         ) : permissions.data === undefined ? (
           <Skeleton className="h-48" />
@@ -365,7 +365,7 @@ function RolesBody({ roles, permissions, canWrite, canReadPermissions }: RolesBo
 }
 
 export function RolesPage() {
-  const t = useMessages();
+  const t = useAdminT();
   const canWrite = usePermission('admin:roles.write');
   const canReadPermissions = usePermission('admin:permissions.read');
   const roles = useRolesQuery();
@@ -377,7 +377,7 @@ export function RolesPage() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <PageHeader title={t.roles.title} description={t.roles.description} />
+      <PageHeader title={t('roles.title')} description={t('roles.description')} />
       <RolesBody
         roles={roles}
         permissions={permissions}
