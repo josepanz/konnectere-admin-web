@@ -1,27 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { catalogs } from './messages';
+import { adminMessages } from './messages';
 
-type Node = string | readonly string[] | ((...args: never[]) => unknown) | { [key: string]: Node };
+const { es, en } = adminMessages.messages;
+const placeholders = (text: string): string[] =>
+  [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
 
-/** Invoca cada mensaje parametrizado con argumentos de ejemplo y devuelve cuántos evaluó. */
-function exercise(node: Node): number {
-  if (typeof node === 'function') {
-    const call = node as (...args: unknown[]) => unknown;
-    expect(typeof call('a', 'b', 'c')).toBe('string');
-    return 1;
-  }
-  if (typeof node === 'string' || Array.isArray(node)) return 0;
-  return Object.values(node as { [key: string]: Node }).reduce(
-    (sum, child) => sum + exercise(child),
-    0,
-  );
-}
+describe('catálogo admin', () => {
+  it('es y en tienen exactamente las mismas claves', () => {
+    expect(Object.keys(en!).sort()).toEqual(Object.keys(es!).sort());
+  });
 
-describe('catálogos de mensajes', () => {
-  it.each(Object.keys(catalogs))(
-    'el catálogo %s devuelve texto en todos los mensajes parametrizados',
-    (locale) => {
-      expect(exercise(catalogs[locale] as unknown as Node)).toBeGreaterThan(0);
-    },
-  );
+  it('es y en usan los mismos placeholders en cada clave', () => {
+    for (const key of Object.keys(es!)) {
+      expect(placeholders(en![key]!), key).toEqual(placeholders(es![key]!));
+    }
+  });
+
+  it('no hay textos vacíos', () => {
+    for (const locale of ['es', 'en']) {
+      for (const [key, value] of Object.entries(adminMessages.messages[locale]!)) {
+        expect(value.trim(), `${locale}:${key}`).not.toBe('');
+      }
+    }
+  });
 });

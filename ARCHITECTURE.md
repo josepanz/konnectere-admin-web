@@ -19,7 +19,7 @@ Pantallas de administración de la plataforma. No tiene backend propio: todo pas
   que publica el BFF (`type`, `min`, `max`, `options`, `format`).
 - **Errores**: `useAction` envuelve `useMutation` con toasts y traduce problem+json; `501` se muestra como
   "operación no soportada por el proveedor de identidad".
-- **i18n**: catálogos `es` y `en` con las mismas claves (test), locale desde `ctx.i18n.locale`.
+- **i18n**: namespace `admin` (`defineMessages` de `@konnectere/ui`) con `es` y `en` de las mismas claves y placeholders (test de paridad); el idioma lo decide el `I18nProvider` del host y la navegación usa `ctx.i18n.locale`.
 - **Acciones destructivas** siempre con `ConfirmDialog`.
 - **CSV de auditoría**: enlace de descarga directa al endpoint de streaming del BFF (la cookie viaja sola).
 

@@ -6,11 +6,12 @@ repositorio.
 
 ## Índice
 
-| Documento                                | Contenido                                                                                                   |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [pantallas.md](./pantallas.md)           | Cada ruta del módulo: permiso, qué muestra, acciones, endpoints del BFF y estados. Incluye navegación.      |
-| [configuracion.md](./configuracion.md)   | Claves de configuración en runtime, variables de build y de desarrollo, con default y ejemplo.              |
-| [implementacion.md](./implementacion.md) | Cómo correr el módulo en dev, integrarlo al shell (build-time y Module Federation) y crear un módulo nuevo. |
+| Documento                                | Contenido                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [pantallas.md](./pantallas.md)           | Cada ruta del módulo: permiso, qué muestra, acciones, endpoints del BFF y estados. Incluye navegación.               |
+| [configuracion.md](./configuracion.md)   | Claves de configuración en runtime, variables de build y de desarrollo, con default y ejemplo.                       |
+| [i18n.md](./i18n.md)                     | Textos en el namespace `admin` (es/en), `useAdminT`, fechas con `useI18n`, overrides, cómo agregar claves e idiomas. |
+| [implementacion.md](./implementacion.md) | Cómo correr el módulo en dev, integrarlo al shell (build-time y Module Federation) y crear un módulo nuevo.          |
 
 ## Resumen en una pantalla
 

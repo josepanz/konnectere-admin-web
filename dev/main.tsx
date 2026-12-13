@@ -6,7 +6,7 @@ import {
   SessionProvider,
   useSession,
 } from '@konnectere/auth-web';
-import { Button, ThemeProvider, Toaster } from '@konnectere/ui';
+import { Button, I18nProvider, LocaleSwitcher, ThemeProvider, Toaster } from '@konnectere/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -49,6 +49,7 @@ function Layout() {
         <span className="ml-auto text-muted-foreground">
           {status === 'authenticated' ? session?.username : status}
         </span>
+        <LocaleSwitcher />
         {status === 'authenticated' ? (
           <Button size="sm" variant="outline" onClick={() => void logout()}>
             Salir
@@ -91,12 +92,14 @@ const root = document.getElementById('root');
 if (!root) throw new Error('#root no encontrado');
 createRoot(root).render(
   <StrictMode>
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <SessionProvider onLoggedOut={() => void router.navigate('/auth/logged-out')}>
-          <RouterProvider router={router} />
-        </SessionProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+    <I18nProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <SessionProvider onLoggedOut={() => void router.navigate('/auth/logged-out')}>
+            <RouterProvider router={router} />
+          </SessionProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </I18nProvider>
   </StrictMode>,
 );

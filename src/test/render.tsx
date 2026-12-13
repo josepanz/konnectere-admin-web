@@ -1,5 +1,5 @@
 import { SessionProvider } from '@konnectere/auth-web';
-import { ThemeProvider, Toaster } from '@konnectere/ui';
+import { I18nProvider, ThemeProvider, Toaster } from '@konnectere/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -20,25 +20,29 @@ export interface RenderOptions {
   /** Patrón de ruta de la página (para `useParams`). Por defecto `*`. */
   path?: string;
   permissions?: string[];
+  /** Idioma del `I18nProvider` de prueba. Por defecto `es`. */
+  locale?: string;
 }
 
 /** Monta providers reales (Theme, Query, Router, Session de auth-web) con el BFF simulado por MSW. */
 export function renderPage(ui: ReactElement, options: RenderOptions = {}): RenderResult {
   if (options.permissions) bff.session = sessionFor(options.permissions);
   return render(
-    <ThemeProvider disablePersistence>
-      <QueryClientProvider client={makeQueryClient()}>
-        <MemoryRouter initialEntries={[options.route ?? '/']}>
-          <SessionProvider refetchInterval={false} refetchOnWindowFocus={false} refreshSkewMs={0}>
-            <Routes>
-              <Route path={options.path ?? '*'} element={ui} />
-            </Routes>
-            <LocationProbe />
-            <Toaster />
-          </SessionProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </ThemeProvider>,
+    <I18nProvider locale={options.locale ?? 'es'} disablePersistence>
+      <ThemeProvider disablePersistence>
+        <QueryClientProvider client={makeQueryClient()}>
+          <MemoryRouter initialEntries={[options.route ?? '/']}>
+            <SessionProvider refetchInterval={false} refetchOnWindowFocus={false} refreshSkewMs={0}>
+              <Routes>
+                <Route path={options.path ?? '*'} element={ui} />
+              </Routes>
+              <LocationProbe />
+              <Toaster />
+            </SessionProvider>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </I18nProvider>,
   );
 }
 
