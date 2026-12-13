@@ -26,7 +26,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@konnectere/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -315,7 +315,7 @@ function Matrix({
 
 interface RolesBodyProps {
   roles: ReturnType<typeof useRolesQuery>;
-  permissions: Permission[];
+  permissions: UseQueryResult<Permission[]>;
   canWrite: boolean;
   canReadPermissions: boolean;
 }
@@ -348,7 +348,17 @@ function RolesBody({ roles, permissions, canWrite, canReadPermissions }: RolesBo
         <RolesTable roles={roles.data} canWrite={canWrite} />
       </TabsContent>
       <TabsContent value="matrix" className="pt-4">
-        <Matrix roles={roles.data} permissions={permissions} canWrite={canWrite} />
+        {permissions.isError ? (
+          <ErrorState
+            title={t.common.loadError}
+            onRetry={() => void permissions.refetch()}
+            retryLabel={t.common.retry}
+          />
+        ) : permissions.data === undefined ? (
+          <Skeleton className="h-48" />
+        ) : (
+          <Matrix roles={roles.data} permissions={permissions.data} canWrite={canWrite} />
+        )}
       </TabsContent>
     </Tabs>
   );
@@ -370,7 +380,7 @@ export function RolesPage() {
       <PageHeader title={t.roles.title} description={t.roles.description} />
       <RolesBody
         roles={roles}
-        permissions={permissions.data ?? []}
+        permissions={permissions}
         canWrite={canWrite}
         canReadPermissions={canReadPermissions}
       />
