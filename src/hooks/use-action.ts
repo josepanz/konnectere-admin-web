@@ -1,7 +1,7 @@
 import { toast } from '@konnectere/ui';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { errorMessage } from '../lib/error-message';
-import { useMessages } from '../i18n/i18n';
+import { useAdminT } from '../i18n/use-admin-t';
 
 export interface UseActionOptions<TData, TVars> {
   /** Mensaje de éxito (recibe el resultado). */
@@ -16,7 +16,7 @@ export function useAction<TData, TVars = void>(
   fn: (vars: TVars) => Promise<TData>,
   options: UseActionOptions<TData, TVars> = {},
 ) {
-  const t = useMessages();
+  const t = useAdminT();
   const queryClient = useQueryClient();
   return useMutation<TData, unknown, TVars>({
     mutationFn: fn,

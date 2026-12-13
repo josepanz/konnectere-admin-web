@@ -134,6 +134,7 @@ describe('adminModule', () => {
     expect(adminModule.navigation[0]?.label).toBe('Administration');
     renderPage(<>{adminModule.routes.private[1]?.element}</>, {
       permissions: ['admin:system.read'],
+      locale: 'en',
     });
     expect(await screen.findByRole('heading', { name: 'System dashboard' })).toBeInTheDocument();
     await waitFor(() => expect(get).toHaveBeenCalledWith('/system/modules'));

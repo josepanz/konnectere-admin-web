@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { messagesFor } from '../i18n/i18n';
+import { adminText } from '../i18n/i18n';
 import { bff, defaultSettings } from '../test/bff';
 import { renderPage } from '../test/render';
 import { setupBffServer } from '../test/setup-msw';
@@ -139,7 +139,7 @@ describe('SettingsPage', () => {
 });
 
 describe('settingSchema', () => {
-  const t = messagesFor('es');
+  const t = adminText('es');
   const [name, email, locale, num, flag] = defaultSettings();
   it('refleja el tipo y límites de cada ajuste', () => {
     expect(settingSchema(name!, t).safeParse('a'.repeat(81)).success).toBe(false);

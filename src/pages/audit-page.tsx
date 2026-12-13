@@ -22,8 +22,9 @@ import { keys } from '../api/keys';
 import type { AuditEvent, AuditOutcome, AuditQuery, Page } from '../api/types';
 import { ListTable } from '../components/list-table';
 import { LoadMore } from '../components/load-more';
-import { currentLocaleTag, useMessages } from '../i18n/i18n';
-import { formatDateTime, localInputToIso } from '../lib/format';
+import { useAdminT } from '../i18n/use-admin-t';
+import { useFormatDateTime } from '../hooks/use-format-date-time';
+import { localInputToIso } from '../lib/format';
 
 const PAGE_SIZE = 50;
 const columnHelper = createDataTableColumns<AuditEvent>();
@@ -74,44 +75,45 @@ function useAuditEvents(filter: Omit<AuditQuery, 'limit' | 'cursor'>) {
 }
 
 function useAuditColumns(onView: (event: AuditEvent) => void) {
-  const t = useMessages();
+  const t = useAdminT();
+  const formatDt = useFormatDateTime();
   return useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor((r) => formatDateTime(r.occurredAt, currentLocaleTag()), {
+        columnHelper.accessor((r) => formatDt(r.occurredAt), {
           id: 'date',
-          header: t.audit.date,
+          header: t('audit.date'),
         }),
-        columnHelper.accessor((r) => r.actor.userId, { id: 'actor', header: t.audit.actor }),
-        columnHelper.accessor('module', { header: t.audit.module }),
-        columnHelper.accessor('action', { header: t.audit.action }),
+        columnHelper.accessor((r) => r.actor.userId, { id: 'actor', header: t('audit.actor') }),
+        columnHelper.accessor('module', { header: t('audit.module') }),
+        columnHelper.accessor('action', { header: t('audit.action') }),
         columnHelper.accessor(
           (r) => (r.resource.id ? `${r.resource.type}:${r.resource.id}` : r.resource.type),
           {
             id: 'resource',
-            header: t.audit.resource,
+            header: t('audit.resource'),
           },
         ),
         columnHelper.display({
           id: 'outcome',
-          header: t.audit.outcome,
+          header: t('audit.outcome'),
           cell: (info) => (
             <Badge variant={info.row.original.outcome === 'success' ? 'success' : 'destructive'}>
-              {info.row.original.outcome === 'success' ? t.audit.success : t.audit.failure}
+              {info.row.original.outcome === 'success' ? t('audit.success') : t('audit.failure')}
             </Badge>
           ),
         }),
         columnHelper.display({
           id: 'detail',
-          header: t.audit.detail,
+          header: t('audit.detail'),
           cell: (info) => (
             <Button size="sm" variant="outline" onClick={() => onView(info.row.original)}>
-              {t.common.view}
+              {t('common.view')}
             </Button>
           ),
         }),
       ]),
-    [t, onView],
+    [t, formatDt, onView],
   );
 }
 
@@ -145,18 +147,18 @@ interface AuditFiltersProps {
 }
 
 function AuditFilters({ draft, onChange, onApply, onClear }: AuditFiltersProps) {
-  const t = useMessages();
+  const t = useAdminT();
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     onApply();
   };
   return (
     <form className="grid gap-3 md:grid-cols-3 xl:grid-cols-6" onSubmit={onSubmit}>
-      <TextField id="actor" label={t.audit.actor} value={draft.actor} onChange={onChange} />
-      <TextField id="module" label={t.audit.module} value={draft.module} onChange={onChange} />
-      <TextField id="action" label={t.audit.action} value={draft.action} onChange={onChange} />
+      <TextField id="actor" label={t('audit.actor')} value={draft.actor} onChange={onChange} />
+      <TextField id="module" label={t('audit.module')} value={draft.module} onChange={onChange} />
+      <TextField id="action" label={t('audit.action')} value={draft.action} onChange={onChange} />
       <div className="flex flex-col gap-1">
-        <Label htmlFor="audit-outcome">{t.audit.outcome}</Label>
+        <Label htmlFor="audit-outcome">{t('audit.outcome')}</Label>
         <Select
           value={draft.outcome}
           onValueChange={(v) => onChange({ outcome: v as Draft['outcome'] })}
@@ -165,30 +167,30 @@ function AuditFilters({ draft, onChange, onApply, onClear }: AuditFiltersProps) 
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t.common.all}</SelectItem>
-            <SelectItem value="success">{t.audit.success}</SelectItem>
-            <SelectItem value="failure">{t.audit.failure}</SelectItem>
+            <SelectItem value="all">{t('common.all')}</SelectItem>
+            <SelectItem value="success">{t('audit.success')}</SelectItem>
+            <SelectItem value="failure">{t('audit.failure')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       <TextField
         id="from"
-        label={t.audit.from}
+        label={t('audit.from')}
         type="datetime-local"
         value={draft.from}
         onChange={onChange}
       />
       <TextField
         id="to"
-        label={t.audit.to}
+        label={t('audit.to')}
         type="datetime-local"
         value={draft.to}
         onChange={onChange}
       />
       <div className="flex gap-2 md:col-span-3 xl:col-span-6">
-        <Button type="submit">{t.audit.filter}</Button>
+        <Button type="submit">{t('audit.filter')}</Button>
         <Button type="button" variant="outline" onClick={onClear}>
-          {t.common.clear}
+          {t('common.clear')}
         </Button>
       </div>
     </form>
@@ -196,7 +198,7 @@ function AuditFilters({ draft, onChange, onApply, onClear }: AuditFiltersProps) 
 }
 
 function AuditEventDialog({ event, onClose }: { event: AuditEvent | null; onClose: () => void }) {
-  const t = useMessages();
+  const t = useAdminT();
   return (
     <Dialog open={event !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -205,15 +207,15 @@ function AuditEventDialog({ event, onClose }: { event: AuditEvent | null; onClos
         </DialogHeader>
         {event ? (
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">{t.audit.source}</dt>
+            <dt className="text-muted-foreground">{t('audit.source')}</dt>
             <dd>{event.source}</dd>
-            <dt className="text-muted-foreground">{t.audit.actor}</dt>
+            <dt className="text-muted-foreground">{t('audit.actor')}</dt>
             <dd>
               {event.actor.userId} ({event.actor.provider})
             </dd>
-            <dt className="text-muted-foreground">{t.audit.requestId}</dt>
+            <dt className="text-muted-foreground">{t('audit.requestId')}</dt>
             <dd>{event.requestId ?? '—'}</dd>
-            <dt className="text-muted-foreground">{t.audit.metadata}</dt>
+            <dt className="text-muted-foreground">{t('audit.metadata')}</dt>
             <dd>
               <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">
                 {JSON.stringify(event.metadata ?? {}, null, 2)}
@@ -227,7 +229,7 @@ function AuditEventDialog({ event, onClose }: { event: AuditEvent | null; onClos
 }
 
 export function AuditPage() {
-  const t = useMessages();
+  const t = useAdminT();
   const client = getAdminClient();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [applied, setApplied] = useState<Draft>(EMPTY);
@@ -239,12 +241,12 @@ export function AuditPage() {
   return (
     <div className="flex flex-col gap-4 p-4">
       <PageHeader
-        title={t.audit.title}
-        description={t.audit.description}
+        title={t('audit.title')}
+        description={t('audit.description')}
         actions={
           <Button asChild variant="outline">
             <a href={client.auditExportUrl(filter)} download>
-              {t.audit.exportCsv}
+              {t('audit.exportCsv')}
             </a>
           </Button>
         }
@@ -259,14 +261,14 @@ export function AuditPage() {
         }}
       />
       <ListTable
-        aria-label={t.audit.title}
+        aria-label={t('audit.title')}
         columns={columns}
         data={query.data ?? []}
         getRowId={(r) => r.id}
         loading={query.isPending}
-        error={query.isError ? t.common.loadError : undefined}
+        error={query.isError ? t('common.loadError') : undefined}
         onRetry={() => void query.refetch()}
-        emptyTitle={t.audit.empty}
+        emptyTitle={t('audit.empty')}
       />
       <LoadMore
         visible={Boolean(query.hasNextPage)}
