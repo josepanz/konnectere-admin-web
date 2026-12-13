@@ -78,8 +78,8 @@ pnpm dev          # http://localhost:5173, proxy /api/admin -> 3002 y /api/auth 
 ```
 
 La app de `dev/` monta el módulo en un host mínimo con las pantallas de login de `@konnectere/auth-web`. Variables:
-`ADMIN_BFF_URL`, `AUTH_BFF_URL`. Usuarios demo del compose: `demo.admin` / `DevOnly-Admin-1234` (Keycloak,
-`platform:admin`) o un usuario local con los permisos `admin:*`.
+`ADMIN_BFF_URL`, `AUTH_BFF_URL`. Hay un usuario demo de DEV (`demo.admin`, Keycloak, `platform:admin`); su credencial está definida en el realm del
+compose (`compose/keycloak/konnectere-realm.json` en konnectere-platform) y no se repite aquí. También sirve un usuario local con los permisos `admin:*`.
 
 ## Module Federation (opcional)
 
