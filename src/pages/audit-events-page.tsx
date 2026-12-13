@@ -18,6 +18,7 @@ import { ListTable } from '../components/list-table';
 import { LoadMore } from '../components/load-more';
 import { useAuditLang, useAuditSources } from '../hooks/use-audit-meta';
 import { useAdminT } from '../i18n/use-admin-t';
+import { auditErrorMessage } from '../lib/audit-error';
 import { EMPTY, Filters, toQuery, type Draft, type EventsFilter } from './audit-events-filters';
 
 const PAGE_SIZE = 50;
@@ -145,7 +146,7 @@ export function AuditEventsPage() {
         data={query.data ?? []}
         getRowId={(r) => `${r.source}/${r.id}`}
         loading={query.isPending}
-        error={query.isError ? t('common.loadError') : undefined}
+        error={query.isError ? auditErrorMessage(query.error, t) : undefined}
         onRetry={() => void query.refetch()}
         emptyTitle={t('audit.empty')}
       />

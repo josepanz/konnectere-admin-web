@@ -13,6 +13,7 @@ import { OperationBadge } from '../components/diff/operation-badge';
 import { LoadMore } from '../components/load-more';
 import { useFormatDateTime } from '../hooks/use-format-date-time';
 import { useAdminT } from '../i18n/use-admin-t';
+import { auditErrorMessage } from '../lib/audit-error';
 import { changeVersionLabel } from '../lib/diff';
 import { adminPaths } from '../lib/paths';
 
@@ -172,7 +173,10 @@ function ComparePanel({
       {query.isPending ? (
         <p role="status">{t('common.loading')}</p>
       ) : query.isError ? (
-        <ErrorState description={t('common.loadError')} onRetry={() => void query.refetch()} />
+        <ErrorState
+          description={auditErrorMessage(query.error, t, 'history.compareNotFound')}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <ChangeDiff fields={query.data.fields} mode={mode} />
       )}
@@ -219,7 +223,10 @@ export function RecordHistoryPage() {
           <Skeleton className="h-24 w-full" />
         </div>
       ) : query.isError || !first ? (
-        <ErrorState description={t('history.loadError')} onRetry={() => void query.refetch()} />
+        <ErrorState
+          description={auditErrorMessage(query.error, t, 'history.notFound')}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <>
           <RecordHeader history={first} />

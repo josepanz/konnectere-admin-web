@@ -40,9 +40,13 @@ describe('AuditIntegrityPage', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Verificar integridad de konnectere' }),
     );
-    const card = await screen.findByRole('article', { name: 'Resultado de konnectere' });
-    expect(within(card).getByText('OK')).toBeInTheDocument();
-    expect(within(card).getByText('Íntegra: 120 registros verificados.')).toBeInTheDocument();
+    // alcance "Eventos y datos": el BFF desglosa en un resultado por alcance
+    const events = await screen.findByRole('article', { name: 'Resultado de konnectere: Eventos' });
+    expect(within(events).getByText('OK')).toBeInTheDocument();
+    expect(within(events).getByText('Íntegra: 120 registros verificados.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('article', { name: 'Resultado de konnectere: Datos' }),
+    ).toBeInTheDocument();
     expect(auditState.calls).toContain('verify:konnectere:all');
   });
 
@@ -51,7 +55,7 @@ describe('AuditIntegrityPage', () => {
     const user = userEvent.setup();
     renderPage(<AuditIntegrityPage />);
     await user.click(await screen.findByRole('button', { name: 'Verificar integridad de crm' }));
-    const card = await screen.findByRole('article', { name: 'Resultado de crm' });
+    const card = await screen.findByRole('article', { name: 'Resultado de crm: Datos' });
     expect(within(card).getByText('Cadena rota')).toBeInTheDocument();
     expect(within(card).getByRole('alert')).toHaveTextContent(
       'La cadena se rompe en la secuencia 42 (ROLE_UPDATED).',
@@ -72,6 +76,19 @@ describe('AuditIntegrityPage', () => {
     await user.click(screen.getByRole('button', { name: 'Verificar integridad de guardian' }));
     await waitFor(() => expect(within(results).getAllByRole('listitem')).toHaveLength(3));
     expect(await within(results).findByText('Cadena rota')).toBeInTheDocument();
+  });
+
+  it('una fuente caída se muestra como "No disponible", no como cadena rota', async () => {
+    auditState.sources = auditState.sources.map((s) =>
+      s.id === 'crm' ? { ...s, status: 'down' } : s,
+    );
+    const user = userEvent.setup();
+    renderPage(<AuditIntegrityPage />);
+    await user.click(await screen.findByRole('button', { name: 'Verificar todas las fuentes' }));
+    const card = await screen.findByRole('article', { name: 'Resultado de crm: Datos' });
+    expect(within(card).getByText('No disponible')).toBeInTheDocument();
+    expect(within(card).queryByText('Cadena rota')).not.toBeInTheDocument();
+    expect(within(card).getByRole('status')).toHaveTextContent(/no se pudo verificar/);
   });
 
   it('sin audit.verify los botones están deshabilitados', async () => {

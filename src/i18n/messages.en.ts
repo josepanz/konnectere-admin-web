@@ -290,7 +290,7 @@ export const en: Record<string, string> = {
   'integrity.verifySource': 'Verify integrity of {source}',
   'integrity.sources': 'Audit sources',
   'integrity.results': 'Verification results',
-  'integrity.resultFor': 'Result for {source}',
+  'integrity.resultFor': 'Result for {source}: {scope}',
   'integrity.ok': 'OK',
   'integrity.broken': 'Broken chain',
   'integrity.okDetail': 'Intact: {checked} records verified.',
@@ -301,4 +301,17 @@ export const en: Record<string, string> = {
   'integrity.status.disabled': 'Disabled',
   'integrity.lastSeen': 'Last seen: {at}',
   'integrity.error': 'We could not complete the verification.',
+  'audit.error.unavailable': 'The audit source is not available. Try again in a few minutes.',
+  'audit.error.unavailableSource':
+    'The source "{source}" is not available. Try again in a few minutes.',
+  'audit.error.forbidden': 'You do not have permission to see this audit data.',
+  'audit.error.notFound':
+    'We could not find what you were looking for: it may have been purged or the source no longer exists.',
+  'audit.error.badRequest': 'The query is not valid.',
+  'audit.traceChangesTruncated': 'Showing the first {count} changes; the trace has more.',
+  'history.notFound': 'This record has no history in the given source.',
+  'history.compareNotFound': 'One of the selected versions does not exist in the history.',
+  'integrity.unavailable': 'Not available',
+  'integrity.unavailableDetail':
+    'The source did not respond: it could not be verified (this does not mean the chain is broken).',
 };

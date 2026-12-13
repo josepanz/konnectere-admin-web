@@ -1,26 +1,48 @@
 import { defineModule, type KonnectereModule, type NavItem } from '@konnectere/contracts';
 import { RequireAuth, RequirePermission } from '@konnectere/auth-web';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { setModuleHttp } from './api/default-client';
 import { DEFAULT_LOCALE, adminText } from './i18n/i18n';
 import type { TFunction } from '@konnectere/ui';
+import { useAdminT } from './i18n/use-admin-t';
 import { ADMIN_BASE_PATH, adminPaths } from './lib/paths';
-import { AuditChangesPage } from './pages/audit-changes-page';
-import { AuditEventsPage } from './pages/audit-events-page';
-import { AuditIntegrityPage } from './pages/audit-integrity-page';
 import { DashboardPage } from './pages/dashboard-page';
 import { PermissionsPage } from './pages/permissions-page';
-import { RecordHistoryPage } from './pages/record-history-page';
 import { RolesPage } from './pages/roles-page';
 import { SettingsPage } from './pages/settings-page';
 import { UserDetailPage } from './pages/user-detail-page';
 import { UsersPage } from './pages/users-page';
 
+// Pantallas de auditoría (y su diff) en chunks aparte: no engordan el arranque del módulo.
+const AuditEventsPage = lazy(() =>
+  import('./pages/audit-events-page').then((m) => ({ default: m.AuditEventsPage })),
+);
+const AuditChangesPage = lazy(() =>
+  import('./pages/audit-changes-page').then((m) => ({ default: m.AuditChangesPage })),
+);
+const RecordHistoryPage = lazy(() =>
+  import('./pages/record-history-page').then((m) => ({ default: m.RecordHistoryPage })),
+);
+const AuditIntegrityPage = lazy(() =>
+  import('./pages/audit-integrity-page').then((m) => ({ default: m.AuditIntegrityPage })),
+);
+
+function RouteLoading() {
+  const t = useAdminT();
+  return (
+    <p role="status" className="p-4">
+      {t('common.loading')}
+    </p>
+  );
+}
+
 function guarded(permission: `admin:${string}.${string}`, page: ReactNode): ReactNode {
   return (
     <RequireAuth>
-      <RequirePermission permission={permission}>{page}</RequirePermission>
+      <RequirePermission permission={permission}>
+        <Suspense fallback={<RouteLoading />}>{page}</Suspense>
+      </RequirePermission>
     </RequireAuth>
   );
 }

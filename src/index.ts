@@ -16,7 +16,3 @@ export {
   RecordHistoryButton,
   type RecordHistoryButtonProps,
 } from './components/record-history-button';
-export { ChangeDiff, FieldDiffView } from './components/diff/field-diff-view';
-export { DiffModeToggle, type DiffMode } from './components/diff/diff-mode-toggle';
-export { OperationBadge } from './components/diff/operation-badge';
-export { ChangeSummary, type ChangeSummaryProps } from './components/diff/change-summary';

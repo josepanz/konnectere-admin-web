@@ -33,9 +33,8 @@ describe('AuditEventsPage', () => {
     await screen.findByText('Contacto actualizado');
     expect(screen.queryByText('guardian')).not.toBeInTheDocument();
     expect(screen.queryByText('Inicio de sesión')).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('combobox', { name: 'Fuente' }));
-    const options = await screen.findAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(['Todos', 'konnectere', 'crm']);
+    // ninguna fuente con capacidad de eventos distinta de konnectere: sin filtro de fuente
+    expect(screen.queryByRole('combobox', { name: 'Fuente' })).not.toBeInTheDocument();
   });
 
   it('con una sola fuente no muestra el filtro de fuente', async () => {
@@ -129,6 +128,41 @@ describe('AuditEventsPage', () => {
     const history = await within(sheet).findByRole('link', { name: 'contacts / c-1' });
     expect(history).toHaveAttribute('href', '/admin/audit/records/crm/contacts/c-1');
     expect(within(sheet).getAllByText('v3 → v4').length).toBeGreaterThan(0);
+    // §9.1.1: el detalle y la traza piden los textos en el idioma activo
+    expect(auditState.calls).toContain('event:ev-5:lang=es');
+    expect(auditState.calls).toContain('trace:lang=es');
+  });
+
+  it('avisa cuando la traza tiene más cambios que el tope', async () => {
+    auditState.truncated = true;
+    const user = userEvent.setup();
+    renderPage(<AuditEventsPage />);
+    await screen.findByText('Contacto actualizado');
+    await user.click(screen.getByRole('button', { name: 'Ver evento CONTACT_UPDATED' }));
+    const sheet = await screen.findByRole('dialog');
+    expect(
+      await within(sheet).findByText(/Se muestran los primeros 1 cambios/),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [503, 'La fuente «guardian» no está disponible. Probá de nuevo en unos minutos.'],
+    [403, 'No tenés permiso para ver estos datos de auditoría.'],
+    [404, 'No encontramos lo que buscabas: puede haber sido purgado o la fuente ya no existe.'],
+  ])('error %i con mensaje propio', async (status, message) => {
+    auditState.failure = { status, source: 'guardian' };
+    renderPage(<AuditEventsPage />);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('503 sin id de fuente usa el mensaje genérico de no disponible', async () => {
+    auditState.failure = { status: 503 };
+    renderPage(<AuditEventsPage />);
+    expect(
+      await screen.findByText(
+        'La fuente de auditoría no está disponible. Probá de nuevo en unos minutos.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('sin LOGS_URL_TEMPLATE no hay link a logs', async () => {
@@ -150,7 +184,7 @@ describe('AuditEventsPage', () => {
     const sheet = await screen.findByRole('dialog');
     await within(sheet).findByText('trace-1');
     expect(within(sheet).queryByText('Cambios de datos de esta traza')).not.toBeInTheDocument();
-    expect(auditState.calls).not.toContain('event:ev-5');
+    expect(auditState.calls.some((c) => c.startsWith('event:'))).toBe(false);
     expect(screen.queryByRole('link', { name: 'Cambios de datos' })).not.toBeInTheDocument();
   });
 

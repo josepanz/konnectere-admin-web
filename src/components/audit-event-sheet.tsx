@@ -15,9 +15,10 @@ import { Link } from 'react-router';
 import type { AuditEvent, DataChange } from '../api/audit-types';
 import { getAdminClient } from '../api/default-client';
 import { keys } from '../api/keys';
-import { useAuditConfig } from '../hooks/use-audit-meta';
+import { useAuditConfig, useAuditLang } from '../hooks/use-audit-meta';
 import { useFormatDateTime } from '../hooks/use-format-date-time';
 import { useAdminT } from '../i18n/use-admin-t';
+import { auditErrorMessage } from '../lib/audit-error';
 import { changeVersionLabel } from '../lib/diff';
 import { adminPaths } from '../lib/paths';
 import { buildLogsUrl } from '../lib/relative-time';
@@ -55,7 +56,7 @@ function CopyButton({ value }: { value: string }) {
   );
 }
 
-function TraceChanges({ changes }: { changes: DataChange[] }) {
+function TraceChanges({ changes, truncated }: { changes: DataChange[]; truncated: boolean }) {
   const t = useAdminT();
   return (
     <section aria-labelledby="trace-changes-title" className="flex flex-col gap-2">
@@ -80,6 +81,11 @@ function TraceChanges({ changes }: { changes: DataChange[] }) {
           ))}
         </ul>
       )}
+      {truncated ? (
+        <p role="note" className="text-xs text-muted-foreground">
+          {t('audit.traceChangesTruncated', { count: changes.length })}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -137,9 +143,10 @@ function TraceActions({
 
 function RelatedEvents({ event }: { event: AuditEvent }) {
   const t = useAdminT();
+  const lang = useAuditLang();
   const trace = useQuery({
-    queryKey: keys.auditTrace(event.traceId ?? ''),
-    queryFn: () => getAdminClient().auditTrace(event.traceId as string),
+    queryKey: keys.auditTrace(event.traceId ?? '', lang),
+    queryFn: () => getAdminClient().auditTrace(event.traceId as string, lang),
     enabled: Boolean(event.traceId),
   });
   const related = (trace.data?.events ?? []).filter(
@@ -164,16 +171,22 @@ function RelatedEvents({ event }: { event: AuditEvent }) {
 
 function EventDataChanges({ event }: { event: AuditEvent }) {
   const t = useAdminT();
+  const lang = useAuditLang();
   const canData = usePermission('admin:data-audit.read');
   const detail = useQuery({
-    queryKey: keys.auditEvent(event.source, event.id),
-    queryFn: () => getAdminClient().getAuditEvent(event.source, event.id),
+    queryKey: keys.auditEvent(event.source, event.id, lang),
+    queryFn: () => getAdminClient().getAuditEvent(event.source, event.id, lang),
     enabled: canData,
   });
   if (!canData) return null;
   if (detail.isPending) return <p role="status">{t('common.loading')}</p>;
-  if (detail.isError) return <ErrorState description={t('common.loadError')} />;
-  return <TraceChanges changes={detail.data.dataChanges ?? []} />;
+  if (detail.isError) return <ErrorState description={auditErrorMessage(detail.error, t)} />;
+  return (
+    <TraceChanges
+      changes={detail.data.dataChanges ?? []}
+      truncated={detail.data.dataChangesTruncated === true}
+    />
+  );
 }
 
 export function EventSheetBody({

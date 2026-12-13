@@ -16,7 +16,13 @@ const diff = (
   kind: FieldDiff['kind'],
   before: unknown,
   after: unknown,
-): FieldDiff => ({ field, kind, before, after });
+): FieldDiff => ({
+  field,
+  kind,
+  // §9.1: `redacted` sin before/after; `added` sin before; `removed` sin after.
+  ...(kind === 'redacted' || kind === 'added' ? {} : { before }),
+  ...(kind === 'redacted' || kind === 'removed' ? {} : { after }),
+});
 
 /** Cambios de datos del contacto `c-1` (crm) y de otros registros, más reciente primero. */
 export function makeChanges(): DataChange[] {
@@ -138,7 +144,6 @@ export function makeEvents(): AuditEvent[] {
       code: 'CONTACT_UPDATED',
       name: 'Contacto actualizado',
       description: 'Se editó un contacto del CRM.',
-      source: 'crm',
       module: 'crm',
       actor: { id: 'ana', provider: 'keycloak', display: 'Ana Gómez' },
       resource: { type: 'contact', id: 'c-1' },
@@ -202,7 +207,7 @@ export function makeSources(): AuditSourceInfo[] {
       lastSeenAt: '2026-12-12T10:00:00.000Z',
       capabilities: ['events', 'data', 'verify'],
     },
-    { id: 'crm', kind: 'internal', status: 'up', capabilities: ['events', 'data', 'verify'] },
+    { id: 'crm', kind: 'internal', status: 'up', capabilities: ['data', 'verify'] },
     {
       id: 'guardian',
       kind: 'external',
@@ -223,6 +228,10 @@ export const auditState = {
   } as AuditConfig,
   /** Si se define, la verificación de esa fuente falla en ese `seq`. */
   brokenSource: undefined as string | undefined,
+  /** Si se define, todos los GET de datos responden ese problem+json (403, 404, 503...). */
+  failure: undefined as { status: number; source?: string } | undefined,
+  /** Si es `true`, el detalle de evento marca `dataChangesTruncated`. */
+  truncated: false,
   calls: [] as string[],
 };
 
@@ -235,14 +244,28 @@ export function resetAudit(): void {
     guardian: { enabled: true },
   };
   auditState.brokenSource = undefined;
+  auditState.failure = undefined;
+  auditState.truncated = false;
   auditState.calls = [];
 }
 
-function problem(status: number, title: string) {
+function problem(status: number, title: string, extra: Record<string, unknown> = {}) {
   return HttpResponse.json(
-    { type: 'about:blank', title, status },
+    { type: 'about:blank', title, status, ...extra },
     { status, headers: { 'Content-Type': 'application/problem+json' } },
   );
+}
+
+/** Respuesta de error forzada por `auditState.failure` (§9.1.9). */
+function forced() {
+  const f = auditState.failure;
+  if (!f) return null;
+  return f.status === 503
+    ? problem(503, 'Fuente de auditoría no disponible', {
+        type: 'https://konnectere.dev/problems/audit-source-unavailable',
+        ...(f.source ? { source: f.source } : {}),
+      })
+    : problem(f.status, 'Error');
 }
 
 function paginate<T>(items: T[], limit: number, cursor: string | null, idOf: (i: T) => string) {
@@ -338,18 +361,22 @@ export const auditHandlers = [
     auditState.calls.push(`export?${new URL(request.url).searchParams.toString()}`);
     return new HttpResponse('id,code\n', { headers: { 'Content-Type': 'text/csv' } });
   }),
-  http.get(`${BASE}/events/:source/:id`, ({ params }) => {
+  http.get(`${BASE}/events/:source/:id`, ({ params, request }) => {
+    const failed = forced();
+    if (failed) return failed;
     const ev = auditState.events.find(
       (e) => e.source === params['source'] && e.id === params['id'],
     );
     if (!ev) return problem(404, 'Not Found');
-    auditState.calls.push(`event:${ev.id}`);
+    auditState.calls.push(`event:${ev.id}:lang=${new URL(request.url).searchParams.get('lang')}`);
     const dataChanges = ev.traceId
       ? auditState.changes.filter((c) => c.traceId === ev.traceId)
       : [];
-    return HttpResponse.json({ ...ev, dataChanges });
+    return HttpResponse.json({ ...ev, dataChanges, dataChangesTruncated: auditState.truncated });
   }),
   http.get(`${BASE}/events`, ({ request }) => {
+    const failed = forced();
+    if (failed) return failed;
     const url = new URL(request.url);
     auditState.calls.push(`events?${url.searchParams.toString()}`);
     const rows = filterEvents(url);
@@ -363,6 +390,8 @@ export const auditHandlers = [
     );
   }),
   http.get(`${BASE}/data-changes`, ({ request }) => {
+    const failed = forced();
+    if (failed) return failed;
     const url = new URL(request.url);
     auditState.calls.push(`changes?${url.searchParams.toString()}`);
     const rows = filterChanges(url);
@@ -376,6 +405,8 @@ export const auditHandlers = [
     );
   }),
   http.get(`${BASE}/records/:source/:table/:recordId/history`, ({ params, request }) => {
+    const failed = forced();
+    if (failed) return failed;
     const items = recordItems(
       String(params['source']),
       String(params['table']),
@@ -393,8 +424,11 @@ export const auditHandlers = [
   }),
   http.get(`${BASE}/records/:source/:table/:recordId/compare`, ({ params, request }) => {
     const url = new URL(request.url);
+    const failed = forced();
+    if (failed) return failed;
     const from = Number(url.searchParams.get('from'));
     const to = Number(url.searchParams.get('to'));
+    if (from > to) return problem(400, 'from debe ser menor o igual que to');
     auditState.calls.push(`compare:${String(from)}-${String(to)}`);
     const items = recordItems(
       String(params['source']),
@@ -412,7 +446,8 @@ export const auditHandlers = [
     }
     return HttpResponse.json({ from, to, fields: [...merged.values()] });
   }),
-  http.get(`${BASE}/traces/:traceId`, ({ params }) => {
+  http.get(`${BASE}/traces/:traceId`, ({ params, request }) => {
+    auditState.calls.push(`trace:lang=${new URL(request.url).searchParams.get('lang')}`);
     const traceId = String(params['traceId']);
     return HttpResponse.json({
       traceId,
@@ -421,19 +456,32 @@ export const auditHandlers = [
     });
   }),
   http.post(`${BASE}/verify`, async ({ request }) => {
-    const body = (await request.json()) as { source?: string; scope: VerifyResult['scope'] };
+    const body = (await request.json()) as { source?: string; scope: 'events' | 'data' | 'all' };
     auditState.calls.push(`verify:${body.source ?? '*'}:${body.scope}`);
+    // §9.1.10: una entrada por fuente activa con `verify` y por alcance soportado; las caídas, `unavailable`.
     const targets = auditState.sources.filter(
-      (s) => s.status === 'up' && (!body.source || s.id === body.source),
+      (s) =>
+        s.status !== 'disabled' &&
+        s.capabilities.includes('verify') &&
+        (!body.source || s.id === body.source),
     );
-    const results: VerifyResult[] = targets.map((s) => ({
-      source: s.id,
-      scope: body.scope,
-      ok: s.id !== auditState.brokenSource,
-      checked: 120,
-      ...(s.id === auditState.brokenSource ? { brokenAt: { seq: 42, code: 'ROLE_UPDATED' } } : {}),
-      verifiedAt: '2026-12-12T11:00:00.000Z',
-    }));
+    const scopes = body.scope === 'all' ? (['events', 'data'] as const) : ([body.scope] as const);
+    const results: VerifyResult[] = targets.flatMap((s) =>
+      scopes
+        .filter((scope) => s.capabilities.includes(scope))
+        .map((scope) => {
+          const broken = s.id === auditState.brokenSource;
+          return {
+            source: s.id,
+            scope,
+            ok: s.status === 'up' && !broken,
+            checked: s.status === 'up' ? 120 : 0,
+            ...(broken ? { brokenAt: { seq: 42, code: 'ROLE_UPDATED' } } : {}),
+            ...(s.status === 'down' ? { error: 'unavailable' as const } : {}),
+            verifiedAt: '2026-12-12T11:00:00.000Z',
+          };
+        }),
+    );
     return HttpResponse.json(results);
   }),
 ];

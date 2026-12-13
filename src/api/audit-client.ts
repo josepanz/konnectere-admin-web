@@ -30,14 +30,14 @@ export interface AuditApi {
   auditSources(): Promise<AuditSourceInfo[]>;
   auditConfig(): Promise<AuditConfig>;
   listAuditEvents(query?: AuditEventsQuery): Promise<Page<AuditEvent>>;
-  getAuditEvent(source: string, id: string): Promise<AuditEventDetail>;
+  getAuditEvent(source: string, id: string, lang?: string): Promise<AuditEventDetail>;
   listDataChanges(query?: DataChangesQuery): Promise<Page<DataChange>>;
   recordHistory(
     ref: RecordRef,
     query?: { cursor?: string; limit?: number },
   ): Promise<RecordHistory>;
   compareRecord(ref: RecordRef, from: number, to: number): Promise<RecordComparison>;
-  auditTrace(traceId: string): Promise<AuditTrace>;
+  auditTrace(traceId: string, lang?: string): Promise<AuditTrace>;
   verifyAudit(body: { source?: string; scope: VerifyScope }): Promise<VerifyResult[]>;
   /** URL de descarga del CSV (navegación directa: la cookie de sesión viaja sola). */
   auditExportUrl(query?: Omit<AuditEventsQuery, 'limit' | 'cursor'>): string;
@@ -51,12 +51,14 @@ export function createAuditApi(http: HttpClient): AuditApi {
     auditSources: () => http.get('/audit/sources'),
     auditConfig: () => http.get('/audit/config'),
     listAuditEvents: (query) => http.get('/audit/events', { query: { ...query } }),
-    getAuditEvent: (source, id) => http.get(`/audit/events/${enc(source)}/${enc(id)}`),
+    getAuditEvent: (source, id, lang) =>
+      http.get(`/audit/events/${enc(source)}/${enc(id)}`, { query: { ...(lang ? { lang } : {}) } }),
     listDataChanges: (query) => http.get('/audit/data-changes', { query: { ...query } }),
     recordHistory: (ref, query) => http.get(`${recordPath(ref)}/history`, { query: { ...query } }),
     compareRecord: (ref, from, to) =>
       http.get(`${recordPath(ref)}/compare`, { query: { from, to } }),
-    auditTrace: (traceId) => http.get(`/audit/traces/${enc(traceId)}`),
+    auditTrace: (traceId, lang) =>
+      http.get(`/audit/traces/${enc(traceId)}`, { query: { ...(lang ? { lang } : {}) } }),
     verifyAudit: (body) => http.post('/audit/verify', body),
     auditExportUrl(query) {
       const params = new URLSearchParams();

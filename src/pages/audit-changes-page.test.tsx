@@ -81,6 +81,12 @@ describe('AuditChangesPage', () => {
     expect(screen.getByText(/Fuentes sin respuesta: crm/)).toBeInTheDocument();
   });
 
+  it('503: fuente no disponible con su id', async () => {
+    auditState.failure = { status: 503, source: 'crm' };
+    renderPage(<AuditChangesPage />);
+    expect(await screen.findByText(/La fuente «crm» no está disponible/)).toBeInTheDocument();
+  });
+
   it('pagina con "Cargar más"', async () => {
     const user = userEvent.setup();
     const base = auditState.changes[1]!;

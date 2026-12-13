@@ -31,6 +31,7 @@ import { OperationBadge } from '../components/diff/operation-badge';
 import { LoadMore } from '../components/load-more';
 import { useAuditSources } from '../hooks/use-audit-meta';
 import { useAdminT } from '../i18n/use-admin-t';
+import { auditErrorMessage } from '../lib/audit-error';
 import { changeVersionLabel, groupChanges, versionRange, type ChangeGroup } from '../lib/diff';
 import { localInputToIso } from '../lib/format';
 import { adminPaths } from '../lib/paths';
@@ -293,7 +294,10 @@ export function AuditChangesPage() {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : query.isError ? (
-        <ErrorState description={t('common.loadError')} onRetry={() => void query.refetch()} />
+        <ErrorState
+          description={auditErrorMessage(query.error, t)}
+          onRetry={() => void query.refetch()}
+        />
       ) : groups.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('changes.empty')}</p>
       ) : (

@@ -10,8 +10,10 @@ export const keys = {
   audit: ['admin', 'audit'] as const,
   auditSources: ['admin', 'audit', 'sources'] as const,
   auditConfig: ['admin', 'audit', 'config'] as const,
-  auditEvent: (source: string, id: string) => ['admin', 'audit', 'event', source, id] as const,
-  auditTrace: (traceId: string) => ['admin', 'audit', 'trace', traceId] as const,
+  auditEvent: (source: string, id: string, lang: string) =>
+    ['admin', 'audit', 'event', source, id, lang] as const,
+  auditTrace: (traceId: string, lang: string) =>
+    ['admin', 'audit', 'trace', traceId, lang] as const,
   dataChanges: ['admin', 'audit', 'data-changes'] as const,
   recordHistory: (ref: RecordRef) =>
     ['admin', 'audit', 'history', ref.source, ref.table, ref.recordId] as const,

@@ -293,7 +293,7 @@ export const es: Record<string, string> = {
   'integrity.verifySource': 'Verificar integridad de {source}',
   'integrity.sources': 'Fuentes de auditoría',
   'integrity.results': 'Resultados de la verificación',
-  'integrity.resultFor': 'Resultado de {source}',
+  'integrity.resultFor': 'Resultado de {source}: {scope}',
   'integrity.ok': 'OK',
   'integrity.broken': 'Cadena rota',
   'integrity.okDetail': 'Íntegra: {checked} registros verificados.',
@@ -304,4 +304,18 @@ export const es: Record<string, string> = {
   'integrity.status.disabled': 'Desactivada',
   'integrity.lastSeen': 'Última actividad: {at}',
   'integrity.error': 'No pudimos completar la verificación.',
+  'audit.error.unavailable':
+    'La fuente de auditoría no está disponible. Probá de nuevo en unos minutos.',
+  'audit.error.unavailableSource':
+    'La fuente «{source}» no está disponible. Probá de nuevo en unos minutos.',
+  'audit.error.forbidden': 'No tenés permiso para ver estos datos de auditoría.',
+  'audit.error.notFound':
+    'No encontramos lo que buscabas: puede haber sido purgado o la fuente ya no existe.',
+  'audit.error.badRequest': 'La consulta no es válida.',
+  'audit.traceChangesTruncated': 'Se muestran los primeros {count} cambios; la traza tiene más.',
+  'history.notFound': 'Este registro no tiene historial en la fuente indicada.',
+  'history.compareNotFound': 'Alguna de las versiones elegidas no existe en el historial.',
+  'integrity.unavailable': 'No disponible',
+  'integrity.unavailableDetail':
+    'La fuente no respondió: no se pudo verificar (no implica que la cadena esté rota).',
 };

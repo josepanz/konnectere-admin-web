@@ -18,7 +18,40 @@ import { getAdminClient } from '../api/default-client';
 import { AuditNav, SourceBadge, SourcesDownNotice } from '../components/audit-bits';
 import { useAuditSources } from '../hooks/use-audit-meta';
 import { useFormatDateTime } from '../hooks/use-format-date-time';
+import { auditErrorMessage } from '../lib/audit-error';
 import { useAdminT } from '../i18n/use-admin-t';
+
+function ResultBadge({ result }: { result: VerifyResult }) {
+  const t = useAdminT();
+  if (result.error === 'unavailable')
+    return <Badge variant="warning">{t('integrity.unavailable')}</Badge>;
+  return (
+    <Badge variant={result.ok ? 'success' : 'destructive'}>
+      {result.ok ? t('integrity.ok') : t('integrity.broken')}
+    </Badge>
+  );
+}
+
+function ResultDetail({ result }: { result: VerifyResult }) {
+  const t = useAdminT();
+  if (result.error === 'unavailable') {
+    return (
+      <p role="status" className="m-0 text-sm">
+        {t('integrity.unavailableDetail')}
+      </p>
+    );
+  }
+  return (
+    <p role={result.ok ? 'status' : 'alert'} className="m-0 text-sm">
+      {result.ok
+        ? t('integrity.okDetail', { checked: result.checked })
+        : t('integrity.brokenDetail', {
+            seq: result.brokenAt?.seq ?? '?',
+            code: result.brokenAt?.code ?? '—',
+          })}
+    </p>
+  );
+}
 
 function ResultCard({ result }: { result: VerifyResult }) {
   const t = useAdminT();
@@ -26,24 +59,18 @@ function ResultCard({ result }: { result: VerifyResult }) {
   return (
     <li>
       <article
-        aria-label={t('integrity.resultFor', { source: result.source })}
+        aria-label={t('integrity.resultFor', {
+          source: result.source,
+          scope: t(`integrity.scope.${result.scope}`),
+        })}
         className="flex flex-col gap-1 rounded-md border p-3"
       >
         <div className="flex flex-wrap items-center gap-2">
           <SourceBadge source={result.source} />
           <Badge variant="outline">{t(`integrity.scope.${result.scope}`)}</Badge>
-          <Badge variant={result.ok ? 'success' : 'destructive'}>
-            {result.ok ? t('integrity.ok') : t('integrity.broken')}
-          </Badge>
+          <ResultBadge result={result} />
         </div>
-        <p role={result.ok ? 'status' : 'alert'} className="m-0 text-sm">
-          {result.ok
-            ? t('integrity.okDetail', { checked: result.checked })
-            : t('integrity.brokenDetail', {
-                seq: result.brokenAt?.seq ?? '?',
-                code: result.brokenAt?.code ?? '—',
-              })}
-        </p>
+        <ResultDetail result={result} />
         <p className="m-0 text-xs text-muted-foreground">
           {t('integrity.verifiedAt', { at: formatDt(result.verifiedAt) })}
         </p>
@@ -129,7 +156,7 @@ export function AuditIntegrityPage() {
     onSuccess: (data) =>
       setResults((cur) => [
         ...data,
-        ...cur.filter((r) => !data.some((d) => d.source === r.source)),
+        ...cur.filter((r) => !data.some((d) => d.source === r.source && d.scope === r.scope)),
       ]),
     onSettled: () => setRunning(null),
   });
@@ -174,7 +201,7 @@ export function AuditIntegrityPage() {
           </ul>
           {verify.isError ? (
             <p role="alert" className="text-sm text-destructive">
-              {t('integrity.error')}
+              {auditErrorMessage(verify.error, t, 'integrity.error')}
             </p>
           ) : null}
           {results.length > 0 ? (
@@ -183,7 +210,7 @@ export function AuditIntegrityPage() {
               className="m-0 flex list-none flex-col gap-2 p-0"
             >
               {results.map((r) => (
-                <ResultCard key={r.source} result={r} />
+                <ResultCard key={`${r.source}/${r.scope}`} result={r} />
               ))}
             </ul>
           ) : null}

@@ -1,8 +1,6 @@
 /**
- * Tipos del contrato HTTP de auditoría de admin-bff (`/api/admin/v1/audit/*`).
- *
- * TODO: reemplazar por los tipos publicados en `@konnectere/contracts` (AuditEvent, DataChange, FieldDiff,
- * RecordHistory, VerifyResult, AuditSource) cuando esa versión esté disponible. Los nombres coinciden a propósito.
+ * Tipos del contrato HTTP de auditoría de admin-bff (`/api/admin/v1/audit/*`, spec §9 y §9.1).
+ * Reflejan ese contrato (no los de `@konnectere/contracts`, que se alinearán por separado en platform).
  */
 
 export interface AuditSourceInfo {
@@ -39,10 +37,14 @@ export interface AuditEvent {
 export type DataOperation = 'insert' | 'update' | 'delete';
 export type FieldDiffKind = 'added' | 'removed' | 'changed' | 'redacted';
 
+/**
+ * `redacted` nunca trae `before`/`after`; `added` no trae `before`; `removed` no trae `after`.
+ * Un `null` presente es un valor real.
+ */
 export interface FieldDiff {
   field: string;
-  before: unknown;
-  after: unknown;
+  before?: unknown;
+  after?: unknown;
   kind: FieldDiffKind;
 }
 
@@ -95,8 +97,10 @@ export interface RecordComparison {
 }
 
 export interface AuditEventDetail extends AuditEvent {
-  /** Sólo si la sesión tiene `admin:data-audit.read`. */
+  /** Lista completa (tope 200) de los cambios de su traza; vacía sin `admin:data-audit.read`. */
   dataChanges?: DataChange[];
+  /** `true` si la traza tiene más cambios que el tope. */
+  dataChangesTruncated?: boolean;
 }
 
 export interface AuditTrace {
@@ -110,11 +114,14 @@ export type VerifyScope = 'events' | 'data' | 'all';
 
 export interface VerifyResult {
   source: string;
-  scope: VerifyScope;
+  /** La respuesta siempre desglosa `all` en `events` y `data`. */
+  scope: Exclude<VerifyScope, 'all'>;
   ok: boolean;
   checked: number;
   brokenAt?: { seq: number; code: string };
   verifiedAt: string;
+  /** `unavailable`: la fuente no respondió (`ok:false`, no es una cadena rota). */
+  error?: 'unavailable';
 }
 
 export interface AuditConfig {

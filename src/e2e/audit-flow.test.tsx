@@ -60,7 +60,7 @@ describe('flujo de auditoría (e2e con MSW)', () => {
       await screen.findByRole('button', { name: 'Verificar integridad de konnectere' }),
     );
     expect(
-      await screen.findByRole('article', { name: 'Resultado de konnectere' }),
+      await screen.findByRole('article', { name: 'Resultado de konnectere: Eventos' }),
     ).toHaveTextContent('OK');
     expect(auditState.calls).toContain('verify:konnectere:all');
 

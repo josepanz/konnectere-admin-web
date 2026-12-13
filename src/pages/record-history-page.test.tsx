@@ -110,7 +110,19 @@ describe('RecordHistoryPage', () => {
   it('error si el registro no existe', async () => {
     open('/audit/records/crm/contacts/nope');
     expect(
-      await screen.findByText('No pudimos cargar el historial de este registro.'),
+      await screen.findByText('Este registro no tiene historial en la fuente indicada.'),
     ).toBeInTheDocument();
+  });
+
+  it('403 y 503 con mensajes propios', async () => {
+    auditState.failure = { status: 403 };
+    const first = open();
+    expect(
+      await screen.findByText('No tenés permiso para ver estos datos de auditoría.'),
+    ).toBeInTheDocument();
+    first.unmount();
+    auditState.failure = { status: 503, source: 'crm' };
+    open();
+    expect(await screen.findByText(/La fuente «crm» no está disponible/)).toBeInTheDocument();
   });
 });
