@@ -6,7 +6,8 @@ export {
   type CreateAdminClientOptions,
 } from './api/admin-client';
 export type * from './api/types';
-export { I18nProvider, messagesFor } from './i18n/i18n';
-export { catalogs, en, es, type Messages } from './i18n/messages';
+export { adminText } from './i18n/i18n';
+export { adminMessages } from './i18n/messages';
+export { useAdminT } from './i18n/use-admin-t';
 export { ADMIN_BASE_PATH, adminPaths } from './lib/paths';
 export { isPermissionName, PERMISSION_PATTERN } from './lib/permission-format';

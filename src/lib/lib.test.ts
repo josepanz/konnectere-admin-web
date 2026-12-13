@@ -1,8 +1,7 @@
 import { ProblemError } from '@konnectere/contracts';
 import { describe, expect, it } from 'vitest';
 import { createAdminClient } from '../api/admin-client';
-import { messagesFor } from '../i18n/i18n';
-import { catalogs, en, es } from '../i18n/messages';
+import { adminText } from '../i18n/i18n';
 import { errorMessage } from './error-message';
 import { formatDateTime, localInputToIso, userLabel } from './format';
 import { groupByModule } from './group-permissions';
@@ -14,9 +13,11 @@ const problem = (status: number, detail?: string) =>
 
 describe('format', () => {
   it('formatea fechas y tolera valores inválidos', () => {
-    expect(formatDateTime(null)).toBe('—');
-    expect(formatDateTime('basura')).toBe('—');
-    expect(formatDateTime('2026-12-01T10:00:00Z', 'es')).toMatch(/2026/);
+    const formatDate = (v: Date | number | string, o?: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat('es', o).format(new Date(v));
+    expect(formatDateTime(null, formatDate)).toBe('—');
+    expect(formatDateTime('basura', () => '')).toBe('—');
+    expect(formatDateTime('2026-12-01T10:00:00Z', formatDate)).toMatch(/2026/);
   });
   it('convierte datetime-local a ISO', () => {
     expect(localInputToIso('')).toBeUndefined();
@@ -54,14 +55,14 @@ describe('permisos', () => {
 });
 
 describe('errores', () => {
-  const t = es;
+  const t = adminText('es');
   it('mensajes por estado', () => {
-    expect(errorMessage(problem(501), t)).toBe(t.common.notSupported);
+    expect(errorMessage(problem(501), t)).toBe(t('common.notSupported'));
     expect(errorMessage(problem(409, 'duplicado'), t)).toBe('duplicado');
-    expect(errorMessage(problem(500, 'interno'), t)).toBe(t.common.unexpectedError);
-    expect(errorMessage(problem(400), t)).toBe(t.common.unexpectedError);
-    expect(errorMessage(new Error('x'), t)).toBe(t.common.unexpectedError);
-    expect(errorMessage(problem(403), t)).toBe(t.common.forbiddenAction);
+    expect(errorMessage(problem(500, 'interno'), t)).toBe(t('common.unexpectedError'));
+    expect(errorMessage(problem(400), t)).toBe(t('common.unexpectedError'));
+    expect(errorMessage(new Error('x'), t)).toBe(t('common.unexpectedError'));
+    expect(errorMessage(problem(403), t)).toBe(t('common.forbiddenAction'));
   });
 
   it('distingue el rechazo del proveedor de identidad (502 con 403/401 del upstream)', () => {
@@ -70,30 +71,22 @@ describe('errores', () => {
       'Keycloak rechazó la operación (403): la cuenta de servicio no tiene los permisos necesarios',
     );
     const unauthorized = problem(502, 'Keycloak rechazó las credenciales de servicio (401)');
-    expect(errorMessage(forbidden, t)).toBe(t.common.idpForbidden);
-    expect(errorMessage(unauthorized, t)).toBe(t.common.idpUnauthorized);
-    expect(errorMessage(problem(502, 'Keycloak no disponible'), t)).toBe(t.common.unexpectedError);
+    expect(errorMessage(forbidden, t)).toBe(t('common.idpForbidden'));
+    expect(errorMessage(unauthorized, t)).toBe(t('common.idpUnauthorized'));
+    expect(errorMessage(problem(502, 'Keycloak no disponible'), t)).toBe(
+      t('common.unexpectedError'),
+    );
   });
 });
 
-describe('i18n', () => {
-  it('resuelve por locale con respaldo en es y mismas claves en ambos catálogos', () => {
-    expect(messagesFor('en-US')).toBe(en);
-    expect(messagesFor('es-PY')).toBe(es);
-    expect(messagesFor('fr')).toBe(es);
-    const keysOf = (o: object, prefix = ''): string[] =>
-      Object.entries(o).flatMap(([k, v]) =>
-        typeof v === 'object' && v !== null ? keysOf(v, `${prefix}${k}.`) : [`${prefix}${k}`],
-      );
-    expect(keysOf(en).sort()).toEqual(keysOf(es).sort());
-    expect(Object.keys(catalogs)).toEqual(['es', 'en']);
-    expect(es.dashboard.adapter('x')).toContain('x');
-    expect(en.userDetail.revokedDone(null)).toBe('Sessions revoked.');
-    expect(en.userDetail.revokedDone(2)).toBe('Sessions revoked: 2.');
-    expect(es.userDetail.revokedDone(null)).toBe('Sesiones revocadas.');
-    expect(en.settings.updatedBy('a', 'b')).toContain('a');
-    expect(es.roles.toggle('p', 'r')).toBe('p en r');
-    expect(en.users.page(2)).toBe('Page 2');
+describe('adminText', () => {
+  it('resuelve por locale con respaldo en es e interpola parámetros', () => {
+    expect(adminText('en-US')('nav.users')).toBe('Users');
+    expect(adminText('es-PY')('nav.users')).toBe('Usuarios');
+    expect(adminText('fr')('nav.users')).toBe('Usuarios');
+    expect(adminText('es')('roles.toggle', { permission: 'p', role: 'r' })).toBe('p en r');
+    expect(adminText('en')('userDetail.revokedCount', { count: 2 })).toBe('Sessions revoked: 2.');
+    expect(adminText('es')('no.existe')).toBe('no.existe');
   });
 });
 

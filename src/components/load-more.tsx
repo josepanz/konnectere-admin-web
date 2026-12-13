@@ -1,5 +1,5 @@
 import { Button } from '@konnectere/ui';
-import { useMessages } from '../i18n/i18n';
+import { useAdminT } from '../i18n/use-admin-t';
 
 export function LoadMore({
   visible,
@@ -10,12 +10,12 @@ export function LoadMore({
   loading: boolean;
   onClick: () => void;
 }) {
-  const t = useMessages();
+  const t = useAdminT();
   if (!visible) return null;
   return (
     <div className="flex justify-center">
       <Button variant="outline" loading={loading} onClick={onClick}>
-        {t.common.loadMore}
+        {t('common.loadMore')}
       </Button>
     </div>
   );

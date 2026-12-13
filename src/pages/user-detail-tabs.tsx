@@ -19,14 +19,14 @@ import type { Page, UserDetail, UserEvent, UserIdentity } from '../api/types';
 import { ListTable } from '../components/list-table';
 import { LoadMore } from '../components/load-more';
 import { useAction } from '../hooks/use-action';
-import { currentLocaleTag, useMessages } from '../i18n/i18n';
-import { formatDateTime } from '../lib/format';
+import { useAdminT } from '../i18n/use-admin-t';
+import { useFormatDateTime } from '../hooks/use-format-date-time';
 import { userInvalidation } from './user-detail-data-tab';
 
 const identityColumns = createDataTableColumns<UserIdentity>();
 
 export function IdentitiesTab({ user, canWrite }: { user: UserDetail; canWrite: boolean }) {
-  const t = useMessages();
+  const t = useAdminT();
   const [target, setTarget] = useState<UserIdentity | null>(null);
   const capabilities = useQuery({
     queryKey: keys.capabilities,
@@ -40,23 +40,23 @@ export function IdentitiesTab({ user, canWrite }: { user: UserDetail; canWrite: 
   const unlink = useAction(
     (identityId: string) => getAdminClient().deleteIdentity(user.id, identityId),
     {
-      success: t.userDetail.unlinkedDone,
+      success: t('userDetail.unlinkedDone'),
       invalidate: userInvalidation(user.id),
     },
   );
   const columns = useMemo(
     () =>
       identityColumns.columns([
-        identityColumns.accessor('provider', { header: t.userDetail.provider }),
-        identityColumns.accessor('subject', { header: t.userDetail.subject }),
-        identityColumns.accessor((r) => r.email ?? '', { id: 'email', header: t.users.email }),
+        identityColumns.accessor('provider', { header: t('userDetail.provider') }),
+        identityColumns.accessor('subject', { header: t('userDetail.subject') }),
+        identityColumns.accessor((r) => r.email ?? '', { id: 'email', header: t('users.email') }),
         identityColumns.display({
           id: 'actions',
-          header: t.common.actions,
+          header: t('common.actions'),
           cell: (info) =>
             canWrite && (nativeUnlinkable || info.row.original.id !== nativeId) ? (
               <Button size="sm" variant="outline" onClick={() => setTarget(info.row.original)}>
-                {t.userDetail.unlink}
+                {t('userDetail.unlink')}
               </Button>
             ) : null,
         }),
@@ -66,19 +66,19 @@ export function IdentitiesTab({ user, canWrite }: { user: UserDetail; canWrite: 
   return (
     <>
       <ListTable
-        aria-label={t.userDetail.tabs.identities}
+        aria-label={t('userDetail.tabs.identities')}
         columns={columns}
         data={user.identities}
         getRowId={(r) => r.id}
-        emptyTitle={t.userDetail.identitiesEmpty}
+        emptyTitle={t('userDetail.identitiesEmpty')}
       />
       <ConfirmDialog
         open={target !== null}
         onOpenChange={(open) => !open && setTarget(null)}
-        title={t.userDetail.confirmUnlinkTitle}
-        description={t.userDetail.confirmUnlink}
-        confirmLabel={t.userDetail.unlink}
-        cancelLabel={t.common.cancel}
+        title={t('userDetail.confirmUnlinkTitle')}
+        description={t('userDetail.confirmUnlink')}
+        confirmLabel={t('userDetail.unlink')}
+        cancelLabel={t('common.cancel')}
         tone="destructive"
         onConfirm={async () => {
           if (target) await unlink.mutateAsync(target.id).catch(() => undefined);
@@ -98,8 +98,8 @@ function UserRolesList({
   canWrite: boolean;
   onRemove: (roleId: string) => void;
 }) {
-  const t = useMessages();
-  if (roles.length === 0) return <EmptyState title={t.userDetail.rolesEmpty} />;
+  const t = useAdminT();
+  if (roles.length === 0) return <EmptyState title={t('userDetail.rolesEmpty')} />;
   return (
     <ul className="flex flex-col gap-2">
       {roles.map((r) => (
@@ -110,7 +110,7 @@ function UserRolesList({
           <span className="font-medium">{r.name}</span>
           {canWrite ? (
             <Button size="sm" variant="outline" onClick={() => onRemove(r.id)}>
-              {t.userDetail.removeRole}
+              {t('userDetail.removeRole')}
             </Button>
           ) : null}
         </li>
@@ -120,7 +120,7 @@ function UserRolesList({
 }
 
 export function RolesTab({ user, canWrite }: { user: UserDetail; canWrite: boolean }) {
-  const t = useMessages();
+  const t = useAdminT();
   const canReadRoles = usePermission('admin:roles.read');
   const [selected, setSelected] = useState('');
   const invalidate = userInvalidation(user.id);
@@ -130,12 +130,12 @@ export function RolesTab({ user, canWrite }: { user: UserDetail; canWrite: boole
     enabled: canReadRoles && canWrite,
   });
   const assign = useAction((roleId: string) => getAdminClient().assignRole(user.id, roleId), {
-    success: t.userDetail.roleAdded,
+    success: t('userDetail.roleAdded'),
     invalidate,
     onSuccess: () => setSelected(''),
   });
   const remove = useAction((roleId: string) => getAdminClient().removeRole(user.id, roleId), {
-    success: t.userDetail.roleRemoved,
+    success: t('userDetail.roleRemoved'),
     invalidate,
   });
   const available = (roles.data ?? []).filter((r) => !user.roles.some((u) => u.id === r.id));
@@ -146,8 +146,8 @@ export function RolesTab({ user, canWrite }: { user: UserDetail; canWrite: boole
       {canWrite && canReadRoles ? (
         <div className="flex items-center gap-2">
           <Select value={selected} onValueChange={setSelected}>
-            <SelectTrigger aria-label={t.userDetail.addRole} className="w-64">
-              <SelectValue placeholder={t.userDetail.selectRole} />
+            <SelectTrigger aria-label={t('userDetail.addRole')} className="w-64">
+              <SelectValue placeholder={t('userDetail.selectRole')} />
             </SelectTrigger>
             <SelectContent>
               {available.map((r) => (
@@ -162,7 +162,7 @@ export function RolesTab({ user, canWrite }: { user: UserDetail; canWrite: boole
             loading={assign.isPending}
             onClick={() => assign.mutate(selected)}
           >
-            {t.userDetail.addRole}
+            {t('userDetail.addRole')}
           </Button>
         </div>
       ) : null}
@@ -173,7 +173,8 @@ export function RolesTab({ user, canWrite }: { user: UserDetail; canWrite: boole
 const eventColumns = createDataTableColumns<UserEvent>();
 
 export function ActivityTab({ user, canWrite }: { user: UserDetail; canWrite: boolean }) {
-  const t = useMessages();
+  const t = useAdminT();
+  const formatDt = useFormatDateTime();
   const events = useInfiniteQuery<
     Page<UserEvent>,
     Error,
@@ -193,39 +194,45 @@ export function ActivityTab({ user, canWrite }: { user: UserDetail; canWrite: bo
     retry: false,
   });
   const revoke = useAction(() => getAdminClient().revokeSessions(user.id), {
-    success: (data) => t.userDetail.revokedDone(data.revoked),
+    success: (data) =>
+      data.revoked === null
+        ? t('userDetail.revokedDone')
+        : t('userDetail.revokedCount', { count: data.revoked }),
     invalidate: userInvalidation(user.id),
   });
   const columns = useMemo(
     () =>
       eventColumns.columns([
-        eventColumns.accessor((r) => formatDateTime(r.createdAt, currentLocaleTag()), {
+        eventColumns.accessor((r) => formatDt(r.createdAt), {
           id: 'date',
-          header: t.userDetail.date,
+          header: t('userDetail.date'),
         }),
-        eventColumns.accessor('type', { header: t.userDetail.event }),
+        eventColumns.accessor('type', { header: t('userDetail.event') }),
         eventColumns.accessor((r) => r.provider ?? '', {
           id: 'provider',
-          header: t.userDetail.provider,
+          header: t('userDetail.provider'),
         }),
-        eventColumns.accessor((r) => r.method ?? '', { id: 'method', header: t.userDetail.method }),
-        eventColumns.accessor((r) => r.ip ?? '', { id: 'ip', header: t.userDetail.ip }),
+        eventColumns.accessor((r) => r.method ?? '', {
+          id: 'method',
+          header: t('userDetail.method'),
+        }),
+        eventColumns.accessor((r) => r.ip ?? '', { id: 'ip', header: t('userDetail.ip') }),
       ]),
-    [t],
+    [t, formatDt],
   );
   const unsupported = events.error instanceof ProblemError && events.error.status === 501;
-  const loadError = unsupported ? t.common.notSupported : t.common.loadError;
+  const loadError = unsupported ? t('common.notSupported') : t('common.loadError');
 
   return (
     <div className="flex flex-col gap-4">
       {canWrite ? (
         <div>
           <ConfirmDialog
-            trigger={<Button variant="outline">{t.userDetail.revoke}</Button>}
-            title={t.userDetail.confirmRevokeTitle}
-            description={t.userDetail.confirmRevoke}
-            confirmLabel={t.userDetail.revoke}
-            cancelLabel={t.common.cancel}
+            trigger={<Button variant="outline">{t('userDetail.revoke')}</Button>}
+            title={t('userDetail.confirmRevokeTitle')}
+            description={t('userDetail.confirmRevoke')}
+            confirmLabel={t('userDetail.revoke')}
+            cancelLabel={t('common.cancel')}
             tone="destructive"
             onConfirm={async () => {
               await revoke.mutateAsync().catch(() => undefined);
@@ -233,16 +240,16 @@ export function ActivityTab({ user, canWrite }: { user: UserDetail; canWrite: bo
           />
         </div>
       ) : null}
-      <h3 className="text-sm font-semibold">{t.userDetail.eventsTitle}</h3>
+      <h3 className="text-sm font-semibold">{t('userDetail.eventsTitle')}</h3>
       <ListTable
-        aria-label={t.userDetail.eventsTitle}
+        aria-label={t('userDetail.eventsTitle')}
         columns={columns}
         data={events.data ?? []}
         getRowId={(r) => r.id}
         loading={events.isPending}
         error={events.isError ? loadError : undefined}
         onRetry={() => void events.refetch()}
-        emptyTitle={t.userDetail.eventsEmpty}
+        emptyTitle={t('userDetail.eventsEmpty')}
       />
       <LoadMore
         visible={Boolean(events.hasNextPage)}

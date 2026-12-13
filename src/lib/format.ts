@@ -1,9 +1,12 @@
-/** Fecha y hora local legible; `—` si no hay valor o no es válida. */
-export function formatDateTime(value: string | null | undefined, locale = 'es'): string {
+import type { I18nContextValue } from '@konnectere/ui';
+
+/** Fecha y hora local legible con el `formatDate` de `useI18n`; `—` si no hay valor o no es válida. */
+export function formatDateTime(
+  value: string | null | undefined,
+  formatDate: I18nContextValue['formatDate'],
+): string {
   if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return formatDate(value, { dateStyle: 'medium', timeStyle: 'short' }) || '—';
 }
 
 /** `datetime-local` (hora local del navegador) -> ISO 8601 UTC; `undefined` si está vacío o inválido. */

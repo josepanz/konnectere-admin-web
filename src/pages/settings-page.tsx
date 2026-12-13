@@ -47,12 +47,12 @@ import { keys } from '../api/keys';
 import type { Page, Setting, SettingHistoryEntry, SettingValue } from '../api/types';
 import { LoadMore } from '../components/load-more';
 import { useAction } from '../hooks/use-action';
-import { currentLocaleTag, useMessages } from '../i18n/i18n';
-import type { Messages } from '../i18n/messages';
-import { formatDateTime } from '../lib/format';
+import { useAdminT } from '../i18n/use-admin-t';
+import type { TFunction } from '@konnectere/ui';
+import { useFormatDateTime } from '../hooks/use-format-date-time';
 
 /** Esquema zod del formulario a partir de los metadatos tipados que publica el BFF. */
-export function settingSchema(setting: Setting, t: Messages): z.ZodType<SettingValue> {
+export function settingSchema(setting: Setting, t: TFunction): z.ZodType<SettingValue> {
   switch (setting.type) {
     case 'boolean':
       return z.boolean();
@@ -60,19 +60,19 @@ export function settingSchema(setting: Setting, t: Messages): z.ZodType<SettingV
       const min = setting.min ?? Number.MIN_SAFE_INTEGER;
       const max = setting.max ?? Number.MAX_SAFE_INTEGER;
       return z
-        .number({ error: t.settings.notNumber })
-        .int(t.settings.notNumber)
-        .min(min, t.settings.numberRange(min, max))
-        .max(max, t.settings.numberRange(min, max));
+        .number({ error: t('settings.notNumber') })
+        .int(t('settings.notNumber'))
+        .min(min, t('settings.numberRange', { min, max }))
+        .max(max, t('settings.numberRange', { min, max }));
     }
     case 'enum':
       return z
         .string()
-        .refine((v) => (setting.options ?? []).includes(v), t.settings.invalidOption);
+        .refine((v) => (setting.options ?? []).includes(v), t('settings.invalidOption'));
     default: {
       const max = setting.max ?? 1000;
-      const base = z.string().max(max, t.settings.tooLong(max));
-      return setting.format === 'email' ? z.email(t.common.invalidEmail).max(max) : base;
+      const base = z.string().max(max, t('settings.tooLong', { max }));
+      return setting.format === 'email' ? z.email(t('common.invalidEmail')).max(max) : base;
     }
   }
 }
@@ -87,18 +87,19 @@ function HistoryList({
     'isError' | 'data' | 'refetch'
   >;
 }) {
-  const t = useMessages();
+  const t = useAdminT();
+  const formatDt = useFormatDateTime();
   if (history.isError) {
     return (
       <ErrorState
-        title={t.common.loadError}
+        title={t('common.loadError')}
         onRetry={() => void history.refetch()}
-        retryLabel={t.common.retry}
+        retryLabel={t('common.retry')}
       />
     );
   }
   if (history.data && history.data.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t.settings.historyEmpty}</p>;
+    return <p className="text-sm text-muted-foreground">{t('settings.historyEmpty')}</p>;
   }
   return (
     <ul className="flex flex-col gap-2 text-sm">
@@ -108,7 +109,7 @@ function HistoryList({
             {show(h.oldValue)} → <strong>{show(h.newValue)}</strong>
           </div>
           <div className="text-xs text-muted-foreground">
-            {t.settings.changedBy} {h.changedBy} · {formatDateTime(h.changedAt, currentLocaleTag())}
+            {t('settings.changedBy')} {h.changedBy} · {formatDt(h.changedAt)}
           </div>
         </li>
       ))}
@@ -117,7 +118,7 @@ function HistoryList({
 }
 
 function HistoryDialog({ setting, onClose }: { setting: Setting | null; onClose: () => void }) {
-  const t = useMessages();
+  const t = useAdminT();
   const key = setting?.key ?? '';
   const history = useInfiniteQuery<
     Page<SettingHistoryEntry>,
@@ -141,7 +142,7 @@ function HistoryDialog({ setting, onClose }: { setting: Setting | null; onClose:
     <Dialog open={setting !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t.settings.historyTitle(key)}</DialogTitle>
+          <DialogTitle>{t('settings.historyTitle', { key })}</DialogTitle>
         </DialogHeader>
         <HistoryList history={history} />
         <LoadMore
@@ -228,28 +229,28 @@ interface SettingFooterProps {
 }
 
 function SettingFooter({ setting, canWrite, saving, onHistory, onReset }: SettingFooterProps) {
-  const t = useMessages();
+  const t = useAdminT();
   return (
     <CardFooter className="gap-2">
       {canWrite ? (
         <Button type="submit" loading={saving}>
-          {t.common.save}
+          {t('common.save')}
         </Button>
       ) : null}
       <Button type="button" variant="outline" onClick={() => onHistory(setting)}>
-        {t.settings.history}
+        {t('settings.history')}
       </Button>
       {canWrite && !setting.isDefault ? (
         <ConfirmDialog
           trigger={
             <Button type="button" variant="ghost">
-              {t.settings.reset}
+              {t('settings.reset')}
             </Button>
           }
-          title={t.settings.confirmResetTitle}
-          description={t.settings.confirmReset(setting.key)}
-          confirmLabel={t.settings.reset}
-          cancelLabel={t.common.cancel}
+          title={t('settings.confirmResetTitle')}
+          description={t('settings.confirmReset', { key: setting.key })}
+          confirmLabel={t('settings.reset')}
+          cancelLabel={t('common.cancel')}
           onConfirm={async () => {
             await onReset().catch(() => undefined);
           }}
@@ -268,7 +269,8 @@ function SettingCard({
   canWrite: boolean;
   onHistory: (s: Setting) => void;
 }) {
-  const t = useMessages();
+  const t = useAdminT();
+  const formatDt = useFormatDateTime();
   const schema = useMemo(() => z.object({ value: settingSchema(setting, t) }), [setting, t]);
   type Values = { value: SettingValue };
   const form = useForm<Values>({
@@ -277,11 +279,11 @@ function SettingCard({
   });
   useEffect(() => form.reset({ value: setting.value }), [setting.value, setting.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = useAction((v: Values) => getAdminClient().setSetting(setting.key, v.value), {
-    success: t.common.saved,
+    success: t('common.saved'),
     invalidate: [keys.settings, keys.settingHistory(setting.key)],
   });
   const reset = useAction(() => getAdminClient().resetSetting(setting.key), {
-    success: t.settings.resetDone,
+    success: t('settings.resetDone'),
     invalidate: [keys.settings, keys.settingHistory(setting.key)],
   });
 
@@ -295,7 +297,7 @@ function SettingCard({
               <CardDescription>{setting.description}</CardDescription>
             </div>
             <Badge variant={setting.isDefault ? 'outline' : 'info'}>
-              {setting.isDefault ? t.settings.default : t.settings.customized}
+              {setting.isDefault ? t('settings.default') : t('settings.customized')}
             </Badge>
           </CardHeader>
           <CardContent>
@@ -319,10 +321,10 @@ function SettingCard({
             />
             {setting.updatedBy ? (
               <p className="mt-2 text-xs text-muted-foreground">
-                {t.settings.updatedBy(
-                  setting.updatedBy,
-                  formatDateTime(setting.updatedAt, currentLocaleTag()),
-                )}
+                {t('settings.updatedBy', {
+                  who: setting.updatedBy,
+                  when: formatDt(setting.updatedAt),
+                })}
               </p>
             ) : null}
           </CardContent>
@@ -347,21 +349,26 @@ interface SettingsBodyProps {
 }
 
 function SettingsBody({ query, groups, canWrite, onHistory }: SettingsBodyProps) {
-  const t = useMessages();
+  const t = useAdminT();
   if (query.isPending) return <Skeleton className="h-48" />;
   if (query.isError) {
     return (
       <ErrorState
-        title={t.common.loadError}
+        title={t('common.loadError')}
         onRetry={() => void query.refetch()}
-        retryLabel={t.common.retry}
+        retryLabel={t('common.retry')}
       />
     );
   }
-  if (groups.length === 0) return <EmptyState title={t.settings.empty} />;
+  const groupLabel = (group: string) => {
+    const key = `settings.groups.${group}`;
+    const label = t(key);
+    return label === key ? group : label;
+  };
+  if (groups.length === 0) return <EmptyState title={t('settings.empty')} />;
   return groups.map(([group, settings]) => (
     <section key={group} className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{t.settings.groups[group] ?? group}</h2>
+      <h2 className="text-lg font-semibold">{groupLabel(group)}</h2>
       <div className="grid gap-4 lg:grid-cols-2">
         {settings.map((s) => (
           <SettingCard key={s.key} setting={s} canWrite={canWrite} onHistory={onHistory} />
@@ -372,7 +379,7 @@ function SettingsBody({ query, groups, canWrite, onHistory }: SettingsBodyProps)
 }
 
 export function SettingsPage() {
-  const t = useMessages();
+  const t = useAdminT();
   const canWrite = usePermission('admin:settings.write');
   const [history, setHistory] = useState<Setting | null>(null);
   const query = useQuery({
@@ -388,7 +395,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-6 p-4">
-      <PageHeader title={t.settings.title} description={t.settings.description} />
+      <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <SettingsBody query={query} groups={groups} canWrite={canWrite} onHistory={setHistory} />
       <HistoryDialog setting={history} onClose={() => setHistory(null)} />
     </div>
