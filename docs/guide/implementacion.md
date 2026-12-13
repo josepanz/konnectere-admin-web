@@ -152,6 +152,35 @@ flowchart TD
 
 Navegación y guard de permisos de este módulo: ver el diagrama de [pantallas.md](./pantallas.md#navegación).
 
+## Pantallas de auditoría: implementación paso a paso
+
+1. **Contrato.** `src/api/audit-types.ts` define `AuditEvent`, `DataChange`, `FieldDiff`, `RecordHistory`, `VerifyResult`
+   y `AuditSourceInfo` con los nombres de la spec. Es una copia local temporal: cuando `@konnectere/contracts` los
+   publique se reemplaza por `import type { ... } from '@konnectere/contracts'` (hay un `TODO` en el archivo).
+2. **Cliente.** `src/api/audit-client.ts` (`createAuditApi`) agrega a `AdminClient` los métodos `auditSources`,
+   `auditConfig`, `listAuditEvents`, `getAuditEvent`, `listDataChanges`, `recordHistory`, `compareRecord`, `auditTrace`,
+   `verifyAudit` y `auditExportUrl`. Las claves de caché están en `src/api/keys.ts`.
+3. **Diff.** `src/lib/diff.ts` aplana un `FieldDiff` en filas por hoja (`diffRows`), agrupa cambios por registro
+   (`groupChanges`) y formatea rangos de versión. `src/components/diff/` renderiza el resultado (rojo/verde, redactado).
+4. **Pantallas.** `src/pages/audit-*-page.tsx` y `record-history-page.tsx`; rutas, ítems de navegación y permisos en
+   `src/module.tsx`; textos en `src/i18n/messages.{es,en}.ts` (prefijos `audit.`, `changes.`, `history.`, `integrity.`,
+   `diff.`, `op.`, `summary.`). `src/i18n/messages.test.ts` garantiza la paridad es/en (claves y placeholders).
+5. **Reutilización.** Otros MFEs importan `RecordHistoryButton` (ver [pantallas.md](./pantallas.md#recordhistorybutton)).
+6. **Pruebas.** El BFF simulado de auditoría está en `src/test/audit-bff.ts` (varias fuentes incluida guardian, eventos
+   con los tres resultados, historial de cuatro versiones, campo redactado, JSON anidado y arrays). Se manipula con
+   `auditState` (por ejemplo, `auditState.sources` para desactivar guardian o `auditState.brokenSource` para romper una
+   cadena). `src/e2e/audit-flow.test.tsx` recorre evento -> historial -> comparación -> integridad con el router real del
+   módulo.
+
+```mermaid
+flowchart LR
+  E[Eventos] -- traza / enlace --> H[Historial del registro]
+  C[Cambios de datos] -- enlace --> H
+  H -- comparar vA vs vB --> D[Panel de comparación]
+  E --- I[Integridad]
+  B[RecordHistoryButton en otros MFEs] --> H
+```
+
 ## Build y publicación
 
 ```bash

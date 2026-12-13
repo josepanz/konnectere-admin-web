@@ -17,7 +17,9 @@ Fuentes: `src/module.tsx` (rutas, permisos, navegación), `src/pages/*.tsx` (pan
 | `admin:roles.write`       | Crear, editar, borrar roles y cambiar la matriz rol × permiso.                                                           |
 | `admin:permissions.read`  | Entrar a `permissions` y ver la pestaña "Matriz" de `roles` (la matriz carga `GET /permissions`).                        |
 | `admin:permissions.write` | Crear, editar, borrar permisos.                                                                                          |
-| `admin:audit.read`        | Entrar a `audit`, ver el detalle y descargar el CSV.                                                                     |
+| `admin:audit.read`        | Entrar a `audit` (eventos), ver el detalle, descargar el CSV y listar las fuentes de auditoría.                          |
+| `admin:audit.verify`      | Entrar a `audit/integrity` y verificar la cadena de cada fuente.                                                         |
+| `admin:data-audit.read`   | Entrar a `audit/changes` y `audit/records/...`; ver los cambios de datos de una traza en el detalle de un evento.        |
 | `admin:settings.read`     | Entrar a `settings`, ver valores e historial.                                                                            |
 | `admin:settings.write`    | Editar y restablecer ajustes.                                                                                            |
 
@@ -30,14 +32,16 @@ guard de ruta.
 El grupo `admin` (ícono `settings`, `order` 800) tiene un ítem por pantalla. Cada ítem declara su `permission` y el
 `Sidebar` del shell lo oculta si el usuario no la tiene.
 
-| Ítem      | Ruta absoluta        | `id`                | Ícono       | `order` | Permiso                  |
-| --------- | -------------------- | ------------------- | ----------- | ------- | ------------------------ |
-| Dashboard | `/admin/dashboard`   | `admin-dashboard`   | `dashboard` | 1       | `admin:system.read`      |
-| Usuarios  | `/admin/users`       | `admin-users`       | `users`     | 2       | `admin:users.read`       |
-| Roles     | `/admin/roles`       | `admin-roles`       | `shield`    | 3       | `admin:roles.read`       |
-| Permisos  | `/admin/permissions` | `admin-permissions` | `key`       | 4       | `admin:permissions.read` |
-| Auditoría | `/admin/audit`       | `admin-audit`       | `file-text` | 5       | `admin:audit.read`       |
-| Ajustes   | `/admin/settings`    | `admin-settings`    | `settings`  | 6       | `admin:settings.read`    |
+| Ítem             | Ruta absoluta            | `id`                    | Ícono       | `order` | Permiso                  |
+| ---------------- | ------------------------ | ----------------------- | ----------- | ------- | ------------------------ |
+| Dashboard        | `/admin/dashboard`       | `admin-dashboard`       | `dashboard` | 1       | `admin:system.read`      |
+| Usuarios         | `/admin/users`           | `admin-users`           | `users`     | 2       | `admin:users.read`       |
+| Roles            | `/admin/roles`           | `admin-roles`           | `shield`    | 3       | `admin:roles.read`       |
+| Permisos         | `/admin/permissions`     | `admin-permissions`     | `key`       | 4       | `admin:permissions.read` |
+| Auditoría        | `/admin/audit`           | `admin-audit`           | `file-text` | 5       | `admin:audit.read`       |
+| Cambios de datos | `/admin/audit/changes`   | `admin-audit-changes`   | `file-text` | 6       | `admin:data-audit.read`  |
+| Integridad       | `/admin/audit/integrity` | `admin-audit-integrity` | `shield`    | 7       | `admin:audit.verify`     |
+| Ajustes          | `/admin/settings`        | `admin-settings`        | `settings`  | 8       | `admin:settings.read`    |
 
 La ruta índice (`''`) redirige a `dashboard`. `users/:id` no tiene ítem de menú: se llega desde la tabla de usuarios.
 
@@ -150,19 +154,89 @@ flowchart TD
 - **Endpoints:** `GET /permissions`; `POST /permissions`; `PATCH /permissions/:id`; `DELETE /permissions/:id`.
 - **Estados:** carga de tabla; error "No pudimos cargar los datos." con reintento; vacío "No hay permisos".
 
-## Auditoría (`audit`)
+## Auditoría
 
-- **Ruta:** `/admin/audit` (relativa `audit`).
-- **Permiso:** `admin:audit.read`.
-- **Muestra:** tabla de eventos paginada de 20 en 20. Al seleccionar una fila se abre un diálogo con el detalle del
-  evento.
-- **Filtros** (se aplican al enviar el formulario): actor, módulo, acción, resultado (todos, éxito, fallo), desde y hasta
-  (fecha y hora local, convertidas a ISO).
-- **Exportar CSV:** enlace que navega directamente a `GET /audit-events/export.csv` con los mismos filtros. La cookie de
-  sesión viaja sola; no hay llamada `fetch`.
-- **Endpoints:** `GET /audit-events?actor=&module=&action=&outcome=&from=&to=&limit=20&cursor=` (`listAuditEvents`);
-  `GET /audit-events/export.csv` (`auditExportUrl`, no es una llamada del cliente).
-- **Estados:** carga; vacío "No hay eventos para este filtro"; error "No pudimos cargar los datos.".
+Cuatro pantallas con una barra de pestañas común (`AuditNav`, `nav aria-label="Pantallas de auditoría"`) que muestra
+sólo las que la sesión puede ver. Contrato HTTP: `/api/admin/v1/audit/*` de admin-bff (tipos locales en
+`src/api/audit-types.ts`; se reemplazarán por los de `@konnectere/contracts` cuando se publiquen).
+
+### Fuentes activas y configuración opcional
+
+Todas las pantallas piden `GET /audit/sources` (`useAuditSources`) y **sólo muestran las fuentes con `status` distinto de
+`disabled`**: con guardian desactivado no aparece guardian en filtros, badges, integridad ni resultados. Una fuente `down`
+se muestra con un aviso ("Fuentes sin respuesta: ...") y el resto de los datos sigue visible. El filtro de fuente sólo
+aparece si hay más de una fuente con la capacidad correspondiente (`events` o `data`).
+
+`GET /audit/config` (`useAuditConfig`) aporta `logsUrlTemplate`: con valor, el detalle de un evento muestra "Ver logs"
+(`{traceId}` se reemplaza por la traza codificada, se abre en pestaña nueva con `rel="noopener noreferrer"`); vacío o
+ausente = sin link.
+
+### Eventos (`audit`)
+
+- **Ruta:** `/admin/audit`. **Permiso:** `admin:audit.read`.
+- **Tabla:** código (badge), nombre traducido (`lang=es|en` según el idioma activo), actor, recurso, resultado
+  (Éxito / Fallo / Denegado), fecha relativa con la absoluta debajo, fuente. Paginación por cursor ("Cargar más").
+- **Filtros:** fuente, código, módulo, actor, resultado, tipo de recurso, traceId, texto libre (`q`), desde y hasta.
+  Se aplican al enviar el formulario. `?traceId=` en la URL precarga el filtro de traza.
+- **Detalle lateral** (`Sheet`): actor, módulo, recurso, IP enmascarada, navegador, secuencia, hash, `detail` en JSON,
+  traceId con **Copiar**, **Ver logs** (si hay plantilla), **Filtrar por esta traza**, otros eventos de la traza
+  (`GET /audit/traces/:traceId`) y, con `admin:data-audit.read`, los **cambios de datos de la traza**
+  (`GET /audit/events/:source/:id`) con enlace al historial de cada registro.
+- **Exportar CSV:** enlace a `GET /audit/events/export?...` con los mismos filtros y `lang` (sin `limit`/`cursor`).
+- **Estados:** carga, vacío "No hay eventos para este filtro", error con reintento.
+
+### Cambios de datos (`audit/changes`)
+
+- **Ruta:** `/admin/audit/changes`. **Permiso:** `admin:data-audit.read`.
+- **Lista agrupada por registro** (`source/table/recordId`). Cada grupo muestra el enlace al historial, la fuente, el
+  módulo, el rango de versiones (`v3 → v4`; si incluye el alta, `v4`), el resumen **"N cambios · M campos · +x −y"** y una
+  fila por cambio (avatar, actor, badge INSERT/UPDATE/DELETE, `v3 → v4`, campos, motivo, fecha).
+- **Cómo se cuenta `+x −y`:** campo agregado `+1`; eliminado `−1`; cambiado o redactado `+1 −1`. `M` son los campos
+  distintos tocados.
+- **Filtros:** fuente, módulo, tabla, registro, actor, operación, traceId, desde y hasta. Endpoint:
+  `GET /audit/data-changes`.
+
+### Historial del registro (`audit/records/:source/:table/:recordId`)
+
+- **Ruta:** `/admin/audit/records/crm/contacts/c-1`. **Permiso:** `admin:data-audit.read`.
+- **Cabecera:** tabla/registro, fuente, módulo, versión actual, badge "Eliminado", creado por/cuándo, último cambio,
+  resumen y **contribuyentes** (actor y cantidad de cambios). Endpoint: `GET /audit/records/:source/:table/:recordId/history`.
+- **Línea de tiempo** (`ol`): una versión por cambio, más reciente primero, con badge de operación, `v3 → v4`, actor,
+  fecha, motivo, enlace a la traza (`/admin/audit?traceId=...`) y el diff por campo.
+- **Diff:** vista **Unificada** (líneas `−` rojas / `+` verdes, con texto oculto para lectores de pantalla) o **Lado a
+  lado** (tabla Ruta / Antes / Después). JSON anidado y arrays se recorren por ruta (`address.geo.lng`, `tags[1]`); sólo
+  se listan las hojas con cambios y se indica cuántas no cambiaron. Un campo `redacted` muestra **"••• (oculto)"** y nunca
+  sus valores.
+- **Comparar dos versiones:** casilla "Comparar vN" en cada versión; con dos marcadas aparece el panel "Comparación vA → vB"
+  (`GET .../compare?from=&to=`). Una tercera selección descarta la elegida primero.
+- **Paginación:** "Cargar más" (20 por página).
+
+### Integridad (`audit/integrity`)
+
+- **Ruta:** `/admin/audit/integrity`. **Permiso:** `admin:audit.verify` (los botones se deshabilitan sin él).
+- Lista las fuentes activas con su estado (Disponible / Sin respuesta) y un botón **Verificar integridad** por fuente que
+  llama `POST /audit/verify` `{ source, scope }`; "Verificar todas las fuentes" omite `source`. El alcance (`events`,
+  `data`, `all`) se elige en un selector. Cada resultado muestra **OK** ("Íntegra: N registros verificados.") o **Cadena
+  rota** ("La cadena se rompe en la secuencia N (CODE)."), con `role="alert"` en el caso roto. Un nuevo resultado de una
+  fuente reemplaza al anterior.
+
+### `RecordHistoryButton`
+
+Componente exportado desde `src/index.ts` para que otros MFEs enlacen al historial desde sus pantallas de detalle:
+
+```tsx
+import { RecordHistoryButton } from '@konnectere/admin-web';
+
+<RecordHistoryButton source="crm" table="contacts" recordId={contact.id} />;
+```
+
+Renderiza un enlace "Ver historial" a `/admin/audit/records/:source/:table/:recordId` y **no se muestra** si la sesión no
+tiene `admin:data-audit.read`. Requiere el `SessionProvider` y el router del host.
+
+### Componentes de diff reutilizables
+
+`FieldDiffView`, `ChangeDiff`, `DiffModeToggle`, `OperationBadge` y `ChangeSummary` (en `src/components/diff/`) se exportan
+también desde `src/index.ts`. La lógica de aplanado vive en `src/lib/diff.ts` (`diffRows`, `groupChanges`, `versionRange`).
 
 ## Ajustes (`settings`)
 
