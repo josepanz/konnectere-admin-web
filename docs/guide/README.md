@@ -16,14 +16,15 @@ repositorio.
 ## Resumen en una pantalla
 
 - **Manifest:** `adminModule` (`id: admin`, `basePath: /admin`), exportado como default y con nombre desde `src/index.ts`.
-- **Rutas privadas:** `dashboard`, `users`, `users/:id`, `roles`, `permissions`, `audit`, `settings`. Cada una va envuelta en
+- **Rutas privadas:** `dashboard`, `users`, `users/:id`, `roles`, `permissions`, `audit`, `audit/changes`, `audit/records/:source/:table/:recordId`, `audit/integrity`, `settings`. Cada una va envuelta en
   `RequireAuth` + `RequirePermission` (`src/module.tsx`).
-- **Permisos:** diez cadenas `admin:<recurso>.<accion>` declaradas en el manifest (ver [pantallas.md](./pantallas.md#permisos)).
+- **Permisos:** doce cadenas `admin:<recurso>.<accion>` declaradas en el manifest (ver [pantallas.md](./pantallas.md#permisos)).
 - **BFF:** `konnectere-admin-bff`, prefijo `/api/admin/v1`. Todas las llamadas salen de `src/api/admin-client.ts`.
 - **Sin `window.__KNX_ENV__` propio:** la configuración runtime la provee el host (el shell) por `init(ctx)`. Ver
   [configuracion.md](./configuracion.md).
-- **Tests:** Vitest + MSW (`src/test/bff.ts` reproduce el contrato del BFF). Este repo no tiene suite Playwright (E2E);
-  la cobertura de flujos está en los `*.test.tsx` de `src/pages/`.
+- **Tests:** Vitest + MSW (`src/test/bff.ts` reproduce el contrato del BFF). Este repo no tiene suite Playwright;
+  la cobertura de flujos está en los `*.test.tsx` de `src/pages/` y el recorrido de auditoría con router real + MSW en
+  `src/e2e/audit-flow.test.tsx` (`src/test/audit-bff.ts` simula `/audit/*`).
 
 ## Documentación relacionada
 
