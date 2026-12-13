@@ -1,3 +1,9 @@
+## [1.0.4-beta.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.3...v1.0.4-beta.1) (2026-12-13)
+
+### Bug Fixes
+
+* **users:** oculta desvincular la identidad nativa segun capabilities ([37d2f33](https://github.com/josepanz/konnectere-admin-web/commit/37d2f33cc3c30084b284858cb3a018dc090792d7))
+
 ## [1.0.3](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.2...v1.0.3) (2026-12-12)
 
 ### Bug Fixes
