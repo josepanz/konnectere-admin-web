@@ -28,6 +28,15 @@ const identityColumns = createDataTableColumns<UserIdentity>();
 export function IdentitiesTab({ user, canWrite }: { user: UserDetail; canWrite: boolean }) {
   const t = useMessages();
   const [target, setTarget] = useState<UserIdentity | null>(null);
+  const capabilities = useQuery({
+    queryKey: keys.capabilities,
+    queryFn: () => getAdminClient().capabilities(),
+    retry: false,
+  });
+  // La identidad nativa del adaptador (id = nombre del adaptador, p. ej. `keycloak`) puede no ser desvinculable.
+  const nativeUnlinkable =
+    capabilities.data?.operations['users.identities.unlink-native'] !== false;
+  const nativeId = capabilities.data?.adapter;
   const unlink = useAction(
     (identityId: string) => getAdminClient().deleteIdentity(user.id, identityId),
     {
@@ -45,14 +54,14 @@ export function IdentitiesTab({ user, canWrite }: { user: UserDetail; canWrite: 
           id: 'actions',
           header: t.common.actions,
           cell: (info) =>
-            canWrite ? (
+            canWrite && (nativeUnlinkable || info.row.original.id !== nativeId) ? (
               <Button size="sm" variant="outline" onClick={() => setTarget(info.row.original)}>
                 {t.userDetail.unlink}
               </Button>
             ) : null,
         }),
       ]),
-    [t, canWrite],
+    [t, canWrite, nativeUnlinkable, nativeId],
   );
   return (
     <>
