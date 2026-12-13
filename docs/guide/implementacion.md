@@ -306,7 +306,7 @@ Puntos a respetar, tomados de este repo:
 - Declará el `id` y el `basePath` como en `admin`. El shell descarta `id` o `basePath` duplicados.
 - `routes.private` tiene rutas relativas a `basePath`. Cada ruta protegida lleva `RequireAuth` + `RequirePermission`.
 - `permissions` lista todo permiso que el módulo usa; sirve para el catálogo.
-- Los textos de navegación se re-etiquetan en `init(ctx)` con el locale recibido (`buildNavigation(messagesFor(locale))`,
+- Los textos de navegación se re-etiquetan en `init(ctx)` con el locale recibido (`buildNavigation(adminText(locale))`,
   como en `src/module.tsx`); no los dejes fijos al importar.
 - `__REPORTS_WEB_VERSION__` se define en `vite.config.ts` con `define`, igual que `__ADMIN_WEB_VERSION__`.
 - Exportá el manifest en `src/index.ts`: `export { reportsModule, default } from './module';`.
