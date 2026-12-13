@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import type { Capabilities } from '../api/types';
 import { BASE, bff, makeUser, problem, server } from '../test/bff';
 import { renderPage } from '../test/render';
 import { setupBffServer } from '../test/setup-msw';
@@ -135,6 +136,26 @@ describe('UserDetailPage', () => {
     expect(await screen.findByText('Identidad desvinculada.')).toBeInTheDocument();
     expect(bff.calls).toContain('unlink:i-1');
     expect(await screen.findByText('Sin identidades vinculadas')).toBeInTheDocument();
+  });
+
+  it('identidades: oculta Desvincular en la nativa si capabilities no la soporta', async () => {
+    const user = userEvent.setup();
+    bff.capabilities = {
+      adapter: 'keycloak',
+      operations: { 'users.identities.unlink-native': false } as Capabilities['operations'],
+    };
+    bff.users[0] = makeUser(1, {
+      identities: [
+        { id: 'keycloak', provider: 'keycloak', subject: 'kc-1', email: null, createdAt: null },
+        { id: 'google', provider: 'google', subject: 'g-1', email: null, createdAt: null },
+      ],
+    });
+    open();
+    await user.click(await screen.findByRole('tab', { name: 'Identidades' }));
+    expect(await screen.findByText('g-1')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Desvincular' })).toHaveLength(1),
+    );
   });
 
   it('roles: asigna y quita', async () => {
