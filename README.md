@@ -95,6 +95,13 @@ default). Compartidos singleton: react, react-dom, react-router, `@tanstack/reac
 Los handlers MSW (`src/test/bff.ts`) reproducen el contrato real de `konnectere-admin-bff` (paginación por cursor,
 problem+json, 409/501).
 
+## Guía técnica
+
+- [Índice de la guía](docs/guide/README.md)
+- [Pantallas, rutas, permisos, endpoints y estados](docs/guide/pantallas.md)
+- [Configuración: runtime, build y desarrollo](docs/guide/configuracion.md)
+- [Implementación: dev, integración al shell, release y MFE nuevo](docs/guide/implementacion.md)
+
 ## Release
 
 `master` = `latest`, `qa` = `next`, `develop` = `beta` (semantic-release; `@semantic-release/exec` reconstruye `dist`
