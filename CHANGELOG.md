@@ -1,3 +1,9 @@
+## [1.0.4-beta.2](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.4-beta.1...v1.0.4-beta.2) (2026-12-13)
+
+### Bug Fixes
+
+* **admin-web:** locale en navegacion, permiso tipado, error de matriz y README ([cae41ca](https://github.com/josepanz/konnectere-admin-web/commit/cae41ca0304eaf02d3ae71ade49add85c4f1a2bf))
+
 ## [1.0.4-beta.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.3...v1.0.4-beta.1) (2026-12-13)
 
 ### Bug Fixes
