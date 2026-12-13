@@ -1,3 +1,10 @@
+## [1.0.4](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.3...v1.0.4) (2026-12-13)
+
+### Bug Fixes
+
+* **admin-web:** locale en navegacion, permiso tipado, error de matriz y README ([cae41ca](https://github.com/josepanz/konnectere-admin-web/commit/cae41ca0304eaf02d3ae71ade49add85c4f1a2bf))
+* **users:** oculta desvincular la identidad nativa segun capabilities ([37d2f33](https://github.com/josepanz/konnectere-admin-web/commit/37d2f33cc3c30084b284858cb3a018dc090792d7))
+
 ## [1.0.4-next.1](https://github.com/josepanz/konnectere-admin-web/compare/v1.0.3...v1.0.4-next.1) (2026-12-13)
 
 ### Bug Fixes
