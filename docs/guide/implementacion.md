@@ -22,8 +22,7 @@ pnpm dev                       # http://localhost:5173
   `AUTH_BFF_URL` (default `http://localhost:3001`).
 - La app de `dev/` monta el módulo en un host mínimo: `/auth/*` (login de `@konnectere/auth-web`) y `/admin/*` (privado).
   Entrá por `/auth/login`; después navegá a `/admin/dashboard`.
-- El menú de `dev/main.tsx` filtra los ítems por permiso con `hasPermission`. Ver la observación sobre `settings` en
-  [Bugs y observaciones](#bugs-y-observaciones).
+- El menú de `dev/main.tsx` filtra los ítems por permiso con `hasPermission`.
 
 El token de `gh` se pasa solo por entorno al comando; no se escribe en disco.
 
@@ -307,8 +306,8 @@ Puntos a respetar, tomados de este repo:
 - Declará el `id` y el `basePath` como en `admin`. El shell descarta `id` o `basePath` duplicados.
 - `routes.private` tiene rutas relativas a `basePath`. Cada ruta protegida lleva `RequireAuth` + `RequirePermission`.
 - `permissions` lista todo permiso que el módulo usa; sirve para el catálogo.
-- Los textos de navegación no deben calcularse con un locale fijo al importar (ver
-  [Bugs y observaciones](#bugs-y-observaciones)). Pasá el locale del `init`.
+- Los textos de navegación se re-etiquetan en `init(ctx)` con el locale recibido (`buildNavigation(messagesFor(locale))`,
+  como en `src/module.tsx`); no los dejes fijos al importar.
 - `__REPORTS_WEB_VERSION__` se define en `vite.config.ts` con `define`, igual que `__ADMIN_WEB_VERSION__`.
 - Exportá el manifest en `src/index.ts`: `export { reportsModule, default } from './module';`.
 
@@ -344,22 +343,9 @@ pnpm mfe:add reports --mode remote --url https://<cdn>/reports/remoteEntry.js --
 En el MFE: `pnpm verify`. En el shell: `pnpm verify` y `pnpm mfe:list`. La propagación automática de releases (palabras
 clave, `mfe-bump.yml`) está descrita en la guía maestra de `konnectere-platform`.
 
-## Bugs y observaciones
+## Observaciones
 
 Hallazgos del código de este repo. No se corrigieron.
 
-1. **Textos de navegación fijos en `es`** (`src/module.tsx`, `const t = messagesFor('es')`). El menú se calcula al importar
-   el módulo, así que `init(ctx)` con `i18n.locale = 'en'` no cambia los rótulos del `Sidebar`. Solo las pantallas usan
-   `useMessages()` con el locale activo.
-2. **Permiso del ítem "Ajustes" como array** (`src/module.tsx`, `permission: ['admin:settings.read']`). El resto de ítems usa
-   cadenas. `dev/main.tsx` lo filtra con `hasPermission(..., item.permission as never)`, así que el ítem puede no mostrarse
-   en el host de desarrollo aunque el usuario tenga el permiso. Confirmar contra el tipo `permission` de
-   `@konnectere/contracts` y unificar a cadena.
-3. **Matriz de roles muestra un mensaje engañoso si falla la carga de permisos** (`src/pages/roles-page.tsx`,
-   `permissions={permissions.data ?? []}`). Si `GET /permissions` falla, la matriz muestra "Necesitás al menos un rol y un
-   permiso para usar la matriz" en lugar de un error con reintento. La consulta de permisos no expone `isError`.
-4. **Claves i18n sin uso** (`src/i18n/messages.ts`, `common.forbiddenTitle` y `common.forbiddenDescription`). No aparecen en
+1. **Claves i18n sin uso** (`src/i18n/messages.ts`, `common.forbiddenTitle` y `common.forbiddenDescription`). No aparecen en
    ninguna pantalla de este repo; el texto de acceso denegado lo pone `RequirePermission` de `@konnectere/auth-web`.
-5. **Credencial de demo en el README** (`README.md`, sección "Desarrollo standalone"). Figura un usuario y una contraseña
-   de desarrollo del compose. Aunque sea de demo, no debería estar en un repo público; moverla a la documentación del
-   compose de `konnectere-platform` y rotarla si se usa en algún entorno compartido. Este documento no la repite.

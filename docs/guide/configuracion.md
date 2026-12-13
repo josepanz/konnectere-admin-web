@@ -51,8 +51,8 @@ await adminModule.init?.({
 - **Tipo:** `string` (acepta `es-PY`; se toma el prefijo antes del guion).
 - **Default:** `es` cuando no se pasa o no hay catálogo (`messagesFor` cae en `es`).
 - **Catálogos:** `es` y `en` (`src/i18n/messages.ts`, `messages.en.ts`).
-- **Limitación:** los textos del menú (`navigation`) se calculan al importar el módulo con `messagesFor('es')`, así que
-  no cambian con el locale. Ver [implementacion.md](./implementacion.md#bugs-y-observaciones).
+- **Navegación:** el manifest se crea al importar con `es`; `init(ctx)` re-etiqueta `navigation` con el locale recibido,
+  de modo que el menú también sigue el locale.
 
 ### Otros campos del contexto
 

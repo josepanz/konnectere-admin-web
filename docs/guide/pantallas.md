@@ -30,14 +30,14 @@ guard de ruta.
 El grupo `admin` (ícono `settings`, `order` 800) tiene un ítem por pantalla. Cada ítem declara su `permission` y el
 `Sidebar` del shell lo oculta si el usuario no la tiene.
 
-| Ítem      | Ruta absoluta        | `id`                | Ícono       | `order` | Permiso                                     |
-| --------- | -------------------- | ------------------- | ----------- | ------- | ------------------------------------------- |
-| Dashboard | `/admin/dashboard`   | `admin-dashboard`   | `dashboard` | 1       | `admin:system.read`                         |
-| Usuarios  | `/admin/users`       | `admin-users`       | `users`     | 2       | `admin:users.read`                          |
-| Roles     | `/admin/roles`       | `admin-roles`       | `shield`    | 3       | `admin:roles.read`                          |
-| Permisos  | `/admin/permissions` | `admin-permissions` | `key`       | 4       | `admin:permissions.read`                    |
-| Auditoría | `/admin/audit`       | `admin-audit`       | `file-text` | 5       | `admin:audit.read`                          |
-| Ajustes   | `/admin/settings`    | `admin-settings`    | `settings`  | 6       | `['admin:settings.read']` (array, ver nota) |
+| Ítem      | Ruta absoluta        | `id`                | Ícono       | `order` | Permiso                  |
+| --------- | -------------------- | ------------------- | ----------- | ------- | ------------------------ |
+| Dashboard | `/admin/dashboard`   | `admin-dashboard`   | `dashboard` | 1       | `admin:system.read`      |
+| Usuarios  | `/admin/users`       | `admin-users`       | `users`     | 2       | `admin:users.read`       |
+| Roles     | `/admin/roles`       | `admin-roles`       | `shield`    | 3       | `admin:roles.read`       |
+| Permisos  | `/admin/permissions` | `admin-permissions` | `key`       | 4       | `admin:permissions.read` |
+| Auditoría | `/admin/audit`       | `admin-audit`       | `file-text` | 5       | `admin:audit.read`       |
+| Ajustes   | `/admin/settings`    | `admin-settings`    | `settings`  | 6       | `admin:settings.read`    |
 
 La ruta índice (`''`) redirige a `dashboard`. `users/:id` no tiene ítem de menú: se llega desde la tabla de usuarios.
 
@@ -55,9 +55,6 @@ flowchart TD
   I -- 403 --> J[Toast: No tenés permiso para realizar esta acción]
   I -- 501 --> K[Toast o texto: no disponible con el proveedor de identidad]
 ```
-
-Nota: el ítem de Ajustes usa `permission: ['admin:settings.read']` (array), mientras el resto usa cadenas. Ver
-[implementacion.md](./implementacion.md#bugs-y-observaciones).
 
 ## Dashboard (`dashboard`)
 
@@ -106,7 +103,9 @@ Nota: el ítem de Ajustes usa `permission: ['admin:settings.read']` (array), mie
   - **Datos:** formulario de nombre visible, correo y usuario (`PATCH /users/:id`). Campos deshabilitados sin
     `users.write`. Validación de correo con zod. Vacíos se envían como `null`.
   - **Identidades:** tabla de proveedor, `subject` y correo de cada identidad. "Desvincular" con confirmación
-    (`DELETE /users/:id/identities/:identityId`), solo `users.write`. Vacío: "Sin identidades vinculadas".
+    (`DELETE /users/:id/identities/:identityId`), solo `users.write`. Si `GET /capabilities` informa
+    `users.identities.unlink-native: false`, el botón se oculta en la identidad nativa del adaptador (`id` = nombre del
+    adaptador). Vacío: "Sin identidades vinculadas".
   - **Roles:** lista de roles del usuario. Quitar un rol (`DELETE /users/:id/roles/:roleId`) y asignar uno desde un
     selector (`PUT /users/:id/roles/:roleId`). El selector requiere `users.write` **y** `roles.read`; sus opciones salen de
     `GET /roles`. Vacío: "Sin roles asignados".
@@ -130,14 +129,14 @@ Nota: el ítem de Ajustes usa `permission: ['admin:settings.read']` (array), mie
   `admin:permissions.read`.
 - **Pestaña Lista:** tabla de roles con nombre, descripción, permisos, número de usuarios y acciones. Alta y edición en un diálogo
   (nombre validado con `^[A-Za-z0-9][A-Za-z0-9._-]*$`, descripción de hasta 256 caracteres). Borrado con confirmación.
-- **Pestaña Matriz:** filas de roles × columnas de permisos agrupadas por módulo. Cada celda alterna el permiso del rol
+- **Pestaña Matriz:** (solo con `admin:permissions.read`) filas de roles × columnas de permisos agrupadas por módulo. Cada celda alterna el permiso del rol
   y guarda el conjunto completo (`PUT /roles/:id/permissions`). Mientras una mutación está pendiente, todas las celdas
   quedan deshabilitadas.
 - **Endpoints:** `GET /roles`; `POST /roles`; `PATCH /roles/:id`; `DELETE /roles/:id`; `PUT /roles/:id/permissions`;
   `GET /permissions` (para la matriz).
 - **Estados:**
   - Error de roles: `ErrorState` con reintento.
-  - Matriz sin roles o sin permisos: "Necesitás al menos un rol y un permiso para usar la matriz."
+  - Error al cargar permisos (pestaña Matriz): `ErrorState` con reintento; mientras cargan, esqueleto.
   - Vacío de lista: "No hay roles".
   - Sin `roles.write`: celdas de la matriz deshabilitadas y sin botones de alta, edición o borrado.
 
