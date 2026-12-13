@@ -113,33 +113,6 @@ export interface Capabilities {
   operations: Record<Operation, boolean>;
 }
 
-export type AuditOutcome = 'success' | 'failure';
-
-export interface AuditEvent {
-  id: string;
-  occurredAt: string;
-  receivedAt: string;
-  actor: { userId: string; provider: string };
-  action: string;
-  resource: { type: string; id: string | null };
-  module: string;
-  outcome: AuditOutcome;
-  metadata: Record<string, unknown> | null;
-  requestId: string | null;
-  source: string;
-}
-
-export interface AuditQuery {
-  actor?: string | undefined;
-  module?: string | undefined;
-  action?: string | undefined;
-  outcome?: AuditOutcome | undefined;
-  from?: string | undefined;
-  to?: string | undefined;
-  limit?: number | undefined;
-  cursor?: string | undefined;
-}
-
 export type SettingValue = string | number | boolean;
 
 export interface Setting {

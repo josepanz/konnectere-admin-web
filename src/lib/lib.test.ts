@@ -97,9 +97,9 @@ describe('paths y cliente', () => {
   });
   it('arma la URL del CSV ignorando vacíos', () => {
     const client = createAdminClient({ baseUrl: '/api/admin/v1/' });
-    expect(client.auditExportUrl()).toBe('/api/admin/v1/audit-events/export.csv');
+    expect(client.auditExportUrl()).toBe('/api/admin/v1/audit/events/export');
     expect(client.auditExportUrl({ module: 'crm', actor: '', outcome: 'failure' })).toBe(
-      '/api/admin/v1/audit-events/export.csv?module=crm&outcome=failure',
+      '/api/admin/v1/audit/events/export?module=crm&outcome=failure',
     );
     expect(client.baseUrl).toBe('/api/admin/v1/');
   });
