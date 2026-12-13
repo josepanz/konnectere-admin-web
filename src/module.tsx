@@ -1,9 +1,10 @@
-import { defineModule, type KonnectereModule } from '@konnectere/contracts';
+import { defineModule, type KonnectereModule, type NavItem } from '@konnectere/contracts';
 import { RequireAuth, RequirePermission } from '@konnectere/auth-web';
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { setModuleHttp } from './api/default-client';
-import { messagesFor, setLocale } from './i18n/i18n';
+import { DEFAULT_LOCALE, messagesFor, setLocale } from './i18n/i18n';
+import type { Messages } from './i18n/messages';
 import { ADMIN_BASE_PATH, adminPaths } from './lib/paths';
 import { AuditPage } from './pages/audit-page';
 import { DashboardPage } from './pages/dashboard-page';
@@ -13,8 +14,6 @@ import { SettingsPage } from './pages/settings-page';
 import { UserDetailPage } from './pages/user-detail-page';
 import { UsersPage } from './pages/users-page';
 
-const t = messagesFor('es');
-
 function guarded(permission: `admin:${string}.${string}`, page: ReactNode): ReactNode {
   return (
     <RequireAuth>
@@ -23,18 +22,9 @@ function guarded(permission: `admin:${string}.${string}`, page: ReactNode): Reac
   );
 }
 
-/**
- * Manifest `KonnectereModule` del MFE de administración.
- * Rutas relativas a `basePath` (`/admin`): `dashboard`, `users`, `users/:id`, `roles`, `permissions`, `audit`,
- * `settings` (todas privadas, cada una con su `RequirePermission`). Requiere `SessionProvider` de
- * `@konnectere/auth-web` y `QueryClientProvider` en el host.
- */
-export const adminModule: KonnectereModule = defineModule({
-  id: 'admin',
-  displayName: 'Administración',
-  version: __ADMIN_WEB_VERSION__,
-  basePath: ADMIN_BASE_PATH,
-  navigation: [
+/** Árbol de navegación con las etiquetas del catálogo `t` (los ids, rutas y permisos no cambian). */
+function buildNavigation(t: Messages): NavItem[] {
+  return [
     {
       id: 'admin',
       label: t.nav.admin,
@@ -88,11 +78,25 @@ export const adminModule: KonnectereModule = defineModule({
           path: adminPaths.settings,
           icon: 'settings',
           order: 6,
-          permission: ['admin:settings.read'],
+          permission: 'admin:settings.read',
         },
       ],
     },
-  ],
+  ];
+}
+
+/**
+ * Manifest `KonnectereModule` del MFE de administración.
+ * Rutas relativas a `basePath` (`/admin`): `dashboard`, `users`, `users/:id`, `roles`, `permissions`, `audit`,
+ * `settings` (todas privadas, cada una con su `RequirePermission`). Requiere `SessionProvider` de
+ * `@konnectere/auth-web` y `QueryClientProvider` en el host.
+ */
+export const adminModule: KonnectereModule = defineModule({
+  id: 'admin',
+  displayName: 'Administración',
+  version: __ADMIN_WEB_VERSION__,
+  basePath: ADMIN_BASE_PATH,
+  navigation: buildNavigation(messagesFor(DEFAULT_LOCALE)),
   routes: {
     private: [
       { index: true, element: <Navigate to="dashboard" replace /> },
@@ -120,6 +124,12 @@ export const adminModule: KonnectereModule = defineModule({
   init(ctx) {
     setModuleHttp(ctx.http);
     setLocale(ctx.i18n?.locale);
+    // El manifest se crea al importar (sin locale): al iniciar se re-etiqueta la navegación.
+    adminModule.navigation.splice(
+      0,
+      adminModule.navigation.length,
+      ...buildNavigation(messagesFor(ctx.i18n?.locale ?? DEFAULT_LOCALE)),
+    );
   },
 });
 

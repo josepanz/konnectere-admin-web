@@ -140,6 +140,15 @@ describe('RolesPage', () => {
     expect(await screen.findByText(/Necesitás al menos un rol y un permiso/)).toBeInTheDocument();
   });
 
+  it('si falla GET /permissions la matriz muestra el error y no "falta un rol"', async () => {
+    server.use(http.get(`${BASE}/permissions`, () => new HttpResponse(null, { status: 500 })));
+    const user = userEvent.setup();
+    renderPage(<RolesPage />);
+    await user.click(await screen.findByRole('tab', { name: 'Matriz de permisos' }));
+    expect(await screen.findByText('No pudimos cargar los datos.')).toBeInTheDocument();
+    expect(screen.queryByText(/Necesitás al menos un rol/)).not.toBeInTheDocument();
+  });
+
   it('sin permisos de escritura no hay acciones y sin permissions.read no hay matriz', async () => {
     renderPage(<RolesPage />, { permissions: ['admin:roles.read'] });
     await screen.findByText('viewer');
