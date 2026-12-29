@@ -1,6 +1,6 @@
 # Guía de konnectere-admin-web
 
-Guía técnica del micro frontend de administración (`@josepanz/konnectere-admin-web`, consumido por el shell como
+Guía técnica del micro frontend de administración (`@konnectere/konnectere-admin-web`, consumido por el shell como
 `@konnectere/admin-web`). Todo lo descrito sale del código de `src/`, `dev/`, `vite*.config.ts` y los tests de este
 repositorio.
 
@@ -31,5 +31,5 @@ repositorio.
 - [README del repositorio](../../README.md): manifest, instalación, release y scripts.
 - [ARCHITECTURE.md](../../ARCHITECTURE.md) y [AGENTS.md](../../AGENTS.md) de este repo.
 - Shell (arranque, `__KNX_ENV__`, resolución de módulos y Module Federation):
-  [ARCHITECTURE.md del shell](https://github.com/josepanz/konnectere-shell/blob/develop/ARCHITECTURE.md).
+  [ARCHITECTURE.md del shell](https://github.com/konnectere/konnectere-shell/blob/develop/ARCHITECTURE.md).
 - Guía maestra del ecosistema: `konnectere-platform/docs/guia/guia-implementacion.md`.
