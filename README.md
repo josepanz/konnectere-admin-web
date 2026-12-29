@@ -1,10 +1,10 @@
 # konnectere-admin-web
 
-[![CI](https://github.com/josepanz/konnectere-admin-web/actions/workflows/ci.yml/badge.svg)](https://github.com/josepanz/konnectere-admin-web/actions/workflows/ci.yml)
-[![Release](https://github.com/josepanz/konnectere-admin-web/actions/workflows/release.yml/badge.svg)](https://github.com/josepanz/konnectere-admin-web/actions/workflows/release.yml)
+[![CI](https://github.com/konnectere/konnectere-admin-web/actions/workflows/ci.yml/badge.svg)](https://github.com/konnectere/konnectere-admin-web/actions/workflows/ci.yml)
+[![Release](https://github.com/konnectere/konnectere-admin-web/actions/workflows/release.yml/badge.svg)](https://github.com/konnectere/konnectere-admin-web/actions/workflows/release.yml)
 
 Micro frontend de **administración** de Konnectere (panel del shell): dashboard de módulos, usuarios, roles (con matriz rol × permiso),
-permisos, auditoría y configuración del sistema. Es un paquete npm (`@josepanz/konnectere-admin-web`, consumido como
+permisos, auditoría y configuración del sistema. Es un paquete npm (`@konnectere/konnectere-admin-web`, consumido como
 `@konnectere/admin-web`) que exporta un manifest `KonnectereModule`; habla con `konnectere-admin-bff`.
 
 > **English (short):** admin micro-frontend for the Konnectere platform. Exports a `KonnectereModule` manifest
@@ -66,11 +66,11 @@ Migración desde 1.0.x: ya no se exportan `es`, `en`, `catalogs`, `messagesFor`,
 
 ## Instalación
 
-`.npmrc` del consumidor: `@josepanz:registry=https://npm.pkg.github.com`. Credencial por variable de entorno
+`.npmrc` del consumidor: `@konnectere:registry=https://npm.pkg.github.com`. Credencial por variable de entorno
 (`npm_config_//npm.pkg.github.com/:_authToken`) o `~/.npmrc`; nunca en el repo.
 
 ```json
-{ "dependencies": { "@konnectere/admin-web": "npm:@josepanz/konnectere-admin-web@^1.0.0" } }
+{ "dependencies": { "@konnectere/admin-web": "npm:@konnectere/konnectere-admin-web@^1.0.0" } }
 ```
 
 ## Desarrollo standalone
