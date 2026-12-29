@@ -95,7 +95,7 @@ repo:
 env "npm_config_//npm.pkg.github.com/:_authToken=<TOKEN_CON_SCOPE_read:packages>" pnpm install
 ```
 
-- `.npmrc` del repo: `@josepanz:registry=https://npm.pkg.github.com`.
+- `.npmrc` del repo: `@konnectere:registry=https://npm.pkg.github.com`.
 - `publishConfig.registry` de `package.json` es el mismo host y el acceso es `restricted`.
 - Para el consumidor, la misma línea de `.npmrc` más la variable de entorno o `~/.npmrc` del usuario. Sin credencial en
   el repo.
