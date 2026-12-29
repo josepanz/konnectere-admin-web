@@ -208,7 +208,7 @@ commit de release lleva `[skip ci]`.
 
 ## Crear un MFE nuevo desde cero
 
-Ejemplo: un MFE de informes, id `reports`, `basePath` `/reports`, paquete `@josepanz/konnectere-reports-web`. Se toma como
+Ejemplo: un MFE de informes, id `reports`, `basePath` `/reports`, paquete `@konnectere/konnectere-reports-web`. Se toma como
 modelo este repo.
 
 ### 1. Crear el repo desde la plantilla
@@ -243,7 +243,7 @@ Tomá `package.json` de este repo como base y cambiá:
 
 ```json
 {
-  "name": "@josepanz/konnectere-reports-web",
+  "name": "@konnectere/konnectere-reports-web",
   "description": "konnectere: micro frontend de informes",
   "type": "module",
   "sideEffects": false,
